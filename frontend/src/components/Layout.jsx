@@ -14,6 +14,7 @@ const Layout = ({ children }) => {
   const location = useLocation();
   return (
     <div className="app-shell">
+      <div className="app-atmosphere" aria-hidden="true" />
       <main>{children}</main>
       <TabBar items={NAV_ITEMS} pathname={location.pathname} />
     </div>

@@ -18,8 +18,8 @@ import Settings from './pages/Settings.jsx';
 import { Page, EmptyState, Button, Loading } from './ui';
 
 const THEME_COLORS = {
-  light: { header: '#f2f4f7', background: '#f2f4f7' },
-  dark: { header: '#0c0c0f', background: '#0c0c0f' }
+  light: { header: '#edf2ef', background: '#edf2ef' },
+  dark: { header: '#14251f', background: '#14251f' }
 };
 
 const TelegramChromSync = () => {

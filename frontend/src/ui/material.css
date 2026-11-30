@@ -1,0 +1,178 @@
+/* Material design: shared surfaces across all application screens. */
+.app-shell {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+
+.app-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ambient-bg);
+}
+
+.app-atmosphere::before,
+.app-atmosphere::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.app-atmosphere::before {
+  background: radial-gradient(ellipse 65% 22% at 98% 22%, transparent 87%, #ffffffb3 88%, transparent 89%),
+    radial-gradient(ellipse 65% 22% at 96% 23%, transparent 87%, #9bbaa833 88%, transparent 89%);
+  opacity: var(--ambient-ring-opacity);
+}
+
+.app-atmosphere::after {
+  background: url('../assets/material-grain.svg') repeat;
+  opacity: var(--ambient-grain-opacity);
+  mix-blend-mode: var(--ambient-grain-blend);
+}
+
+.page-header {
+  background: transparent;
+}
+
+.card,
+.settings-card {
+  background: var(--surface-grad);
+  border-color: var(--material-border);
+  box-shadow: var(--shadow-card);
+}
+
+.tile {
+  min-width: 0;
+  background: var(--tile-grad);
+  border-color: var(--material-border);
+  box-shadow: var(--shadow-card);
+}
+
+.tile .ic {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--material-border);
+  box-shadow: var(--material-icon-shadow);
+}
+
+.tile-ic-brand {
+  background: var(--icon-brand-grad);
+}
+
+.tile-ic-accent {
+  background: var(--icon-accent-grad);
+  color: #b45a23;
+}
+
+.icon-btn {
+  background: var(--tile-grad);
+  border-color: var(--material-border);
+  box-shadow: var(--material-icon-shadow);
+}
+
+.date-badge {
+  background: var(--material-date-grad);
+  border-color: var(--material-border);
+  box-shadow: var(--material-icon-shadow);
+}
+
+:root[data-theme='dark'] .tile-ic-brand {
+  color: #a6f4cd;
+}
+
+:root[data-theme='dark'] .tile-ic-accent {
+  color: #ffca98;
+}
+
+/* The artwork stays on the right; the copy sits on a deliberately dark field. */
+.hero {
+  isolation: isolate;
+  min-height: 264px;
+  padding: 27px 24px;
+  display: flex;
+  align-items: center;
+  background: #052e29 url('../assets/material-hero.jpg') calc(100% + 40px) center / auto 100% no-repeat;
+  border: 1px solid #e6fff51c;
+  box-shadow: inset 0 2px #c8f8e740, 0 14px 30px -12px #05483870, 0 2px 5px #082d2c30;
+}
+
+.hero::before {
+  inset: 0;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #052e29fa 0%, #052e29e6 29%, #052e2980 51%, transparent 74%);
+  z-index: 0;
+}
+
+.hero::after {
+  display: none;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 1;
+  width: 61%;
+  max-width: 240px;
+}
+
+.hero h2 {
+  margin: 0 0 17px;
+  color: #f6fff9;
+  line-height: 1.1;
+  letter-spacing: -0.6px;
+}
+
+.hero-title-intro {
+  display: block;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.hero-title-accent {
+  display: block;
+  margin-top: 3px;
+  font-size: 46px;
+  font-weight: 800;
+  letter-spacing: -1.8px;
+  color: #ffe1ba;
+}
+
+.hero p {
+  max-width: 195px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  opacity: 1;
+  color: #e5f3ec;
+  text-wrap: pretty;
+}
+
+@media (max-width: 360px) {
+  .hero { padding: 24px 19px; background-position: calc(100% + 70px) center; }
+  .hero-copy { width: 68%; }
+  .hero-title-intro { font-size: 19px; }
+  .hero-title-accent { font-size: 42px; }
+  .hero p { max-width: 155px; }
+}
+
+@media (min-width: 760px) {
+  .hero { min-height: 300px; padding: 35px; background-position: right center; background-size: auto 125%; }
+  .hero::before { background: linear-gradient(90deg, #052e29 0%, #052e29 49%, #052e2999 61%, transparent 78%); }
+  .hero-copy { max-width: 350px; width: 45%; }
+  .hero-title-intro { font-size: 26px; }
+  .hero-title-accent { font-size: 64px; }
+  .hero p { max-width: 300px; font-size: 16px; }
+}
+
+@media (forced-colors: active) {
+  .app-atmosphere { display: none; }
+  .hero { background: Canvas; border-color: CanvasText; }
+  .hero::before { display: none; }
+  .hero h2, .hero-title-accent, .hero p { color: CanvasText; }
+}
