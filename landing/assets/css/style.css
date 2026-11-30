@@ -83,3 +83,9 @@ body{min-width:0}.wrap{width:calc(100% - 80px)}.menu-toggle{display:none}h2 em{f
 .map-note{position:relative;inset:auto;margin-top:170px;width:100%}
 @media(max-width:900px){:root{--product-screen-width:220px}}
 @media(max-width:600px){:root{--product-screen-width:min(180px,48vw)}.map-note{margin-top:220px}}
+
+/* Fill the visible viewport without clipping content on shorter screens. */
+.hero{--hero-header-height:104px}
+.hero-inner{min-height:calc(100vh - var(--hero-header-height));min-height:calc(100dvh - var(--hero-header-height))}
+@media(max-width:900px){.hero{--hero-header-height:90px}}
+@media(max-width:600px){.hero{--hero-header-height:80px}}
