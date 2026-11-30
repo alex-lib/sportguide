@@ -14,13 +14,18 @@ const Home = () => {
       />
       <Page>
         <Hero
-          title="Найди тренировку рядом"
+          title={
+            <>
+              <span className="hero-title-intro">Найди тренировку</span>{' '}
+              <span className="hero-title-accent">рядом</span>
+            </>
+          }
           subtitle="События, площадки и партнёры для занятий спортом в одном месте."
         />
 
         <SectionLabel>Быстрый доступ</SectionLabel>
         <Tiles data-tour="tiles">
-          <Tile to="/events" icon="calendar" title="События" subtitle="Ближайшие спорт-события" data-tour="tile-events" />
+          <Tile to="/events" icon="calendar" title="События" subtitle={<>Ближайшие<br />спорт-события</>} data-tour="tile-events" />
           <Tile to="/places" icon="map-pin" accent title="Места" subtitle="Площадки и залы" data-tour="tile-places" />
           <Tile to="/joint-trainings" icon="users" title="Тренировки" subtitle="Найти партнёров" data-tour="tile-trainings" />
           <Tile to="/coaches" icon="graduation-cap" accent title="Тренеры" subtitle="Инструкторы рядом с тобой" data-tour="tile-coaches" />

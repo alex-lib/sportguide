@@ -8,6 +8,7 @@
  * Usage: import { Page, Card, Button, Pill, Icon } from '../ui';
  */
 import './ui.css';
+import './material.css';
 import 'leaflet/dist/leaflet.css';
 
 export { default as Icon, sportIconName } from './Icon.jsx';

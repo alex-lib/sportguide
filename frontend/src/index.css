@@ -11,8 +11,8 @@
  */
 :root {
   /* Telegram theme passthrough (kept for compatibility) */
-  --tg-theme-bg-color: #f2f4f7;
-  --tg-theme-text-color: #0b0f12;
+  --tg-theme-bg-color: #edf2ef;
+  --tg-theme-text-color: #132c29;
   --tg-theme-hint-color: #7b8694;
   --tg-theme-link-color: #0f9d8f;
   --tg-theme-button-color: #0f9d8f;
@@ -28,19 +28,19 @@
   --accent-fill: rgba(255, 122, 69, 0.12);
 
   /* Surfaces */
-  --bg: #f2f4f7;
-  --surface: #ffffff;
+  --bg: #edf2ef;
+  --surface: #fdfefd;
   --surface-2: #ffffff;
 
   /* Labels (text) */
-  --label: #0b0f12;
-  --label-2: #3c4450;
-  --label-3: #5f6c7b;
+  --label: #132c29;
+  --label-2: #3f5653;
+  --label-3: #5e706d;
 
   /* Lines & fills */
-  --sep: rgba(60, 70, 90, 0.1);
-  --fill: rgba(20, 120, 110, 0.08);
-  --fill-2: rgba(118, 130, 150, 0.1);
+  --sep: rgba(24, 65, 58, 0.1);
+  --fill: rgba(8, 127, 116, 0.09);
+  --fill-2: rgba(50, 100, 80, 0.07);
 
   /* Status */
   --success: #10b981;
@@ -51,14 +51,27 @@
   --danger-fill: rgba(229, 72, 77, 0.12);
 
   /* Glass (floating tab bar) */
-  --glass-bg: rgba(255, 255, 255, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.6);
-  --glass-shadow: 0 10px 30px -8px rgba(16, 24, 40, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  --glass-bg: linear-gradient(150deg, rgba(255, 255, 255, 0.96), rgba(245, 250, 246, 0.93));
+  --glass-border: rgba(255, 255, 255, 0.82);
+  --glass-shadow: 0 7px 20px -9px rgba(8, 47, 40, 0.25), inset 0 1px #fff;
 
   /* Elevation */
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --shadow-card: 0 2px 6px -2px rgba(16, 24, 40, 0.06), 0 10px 24px -20px rgba(16, 24, 40, 0.16);
+  --shadow-card: inset 0 1px 1px #fff, 0 3px 5px -3px rgba(23, 71, 59, 0.08), 0 13px 28px -17px rgba(18, 75, 63, 0.3);
   --shadow-brand: 0 5px 12px -6px rgba(8, 127, 116, 0.35);
+
+  /* Material surfaces and the decorative backdrop. */
+  --surface-grad: linear-gradient(145deg, #fff, #fdfefd);
+  --tile-grad: linear-gradient(140deg, #fff 35%, #f1f6f3);
+  --material-border: rgba(255, 255, 255, 0.9);
+  --icon-brand-grad: linear-gradient(140deg, #ecfff8, #b6dfd1);
+  --icon-accent-grad: linear-gradient(140deg, #fff6ed, #f6d2b7);
+  --material-icon-shadow: inset 0 2px 2px rgba(255, 255, 255, 0.85), 0 6px 9px -5px rgba(11, 102, 86, 0.28);
+  --material-date-grad: linear-gradient(145deg, #f0fbf5, #d5e8de);
+  --ambient-bg: radial-gradient(ellipse 90% 45% at 100% 4%, #7cd3b657, transparent 75%), radial-gradient(ellipse 70% 35% at -10% 63%, #f5ae7b30, transparent 85%), linear-gradient(130deg, #f9faf6, #e9efec);
+  --ambient-ring-opacity: 1;
+  --ambient-grain-opacity: 0.055;
+  --ambient-grain-blend: multiply;
 
   /* Radii */
   --radius-pill: 9px;
@@ -94,33 +107,44 @@
 }
 
 :root[data-theme='dark'] {
-  --brand: #62decf;
-  --tg-theme-bg-color: #0c0c0f;
-  --tg-theme-text-color: #f5f5f7;
-  --tg-theme-secondary-bg-color: #1c1c20;
+  --brand: #77d8bb;
+  --tg-theme-bg-color: #14251f;
+  --tg-theme-text-color: #edf8f2;
+  --tg-theme-secondary-bg-color: #20372c;
 
-  --bg: #0c0c0f;
-  --surface: #1c1c20;
-  --surface-2: #26262b;
+  --bg: #14251f;
+  --surface: #20372c;
+  --surface-2: #263f38;
 
-  --label: #f5f5f7;
-  --label-2: #b6bcc6;
-  --label-3: #a0a7b2;
+  --label: #edf8f2;
+  --label-2: #c0d1c9;
+  --label-3: #9eb7aa;
 
-  --sep: rgba(255, 255, 255, 0.14);
-  --fill: rgba(20, 180, 160, 0.2);
-  --fill-2: rgba(255, 255, 255, 0.08);
+  --sep: rgba(83, 119, 101, 0.3);
+  --fill: #2a4c40;
+  --fill-2: #2a4038;
 
   --danger-fill: rgba(229, 72, 77, 0.22);
   --success-fill: rgba(16, 185, 129, 0.16);
   --warning-fill: rgba(245, 158, 11, 0.18);
   --accent-fill: rgba(255, 122, 69, 0.18);
 
-  --glass-bg: rgba(28, 28, 32, 0.72);
-  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-bg: linear-gradient(155deg, rgba(41, 69, 57, 0.95), rgba(18, 44, 34, 0.95));
+  --glass-border: rgba(114, 155, 121, 0.2);
   --glass-shadow: 0 10px 30px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -16px rgba(0, 0, 0, 0.6);
+  --shadow-card: inset 0 1px rgba(201, 248, 222, 0.09), 0 10px 20px -12px rgba(0, 0, 0, 0.56);
+  --surface-grad: linear-gradient(145deg, #263f32, #20372c);
+  --tile-grad: linear-gradient(145deg, #294536, #1c3228);
+  --material-border: rgba(83, 119, 101, 0.3);
+  --icon-brand-grad: linear-gradient(145deg, #527363, #204b3b);
+  --icon-accent-grad: linear-gradient(145deg, #805f48, #503925);
+  --material-icon-shadow: inset 0 1px 1px rgba(228, 255, 227, 0.19), 0 5px 10px -4px rgba(0, 0, 0, 0.4);
+  --material-date-grad: linear-gradient(145deg, #3b5e49, #213f31);
+  --ambient-bg: radial-gradient(ellipse 95% 55% at 100% 10%, #245a454f, transparent 70%), radial-gradient(ellipse 80% 40% at 0% 70%, #5d4b2738, transparent 90%), linear-gradient(155deg, #10251f, #14251f);
+  --ambient-ring-opacity: 0.14;
+  --ambient-grain-opacity: 0.025;
+  --ambient-grain-blend: screen;
 }
 
 body {

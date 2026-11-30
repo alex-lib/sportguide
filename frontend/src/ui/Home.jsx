@@ -2,9 +2,9 @@ import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 
 /** Hero - branded promo block on Home; renders a router Link when `to` set. */
-export const Hero = ({ title, subtitle, cta, to }) => {
+export const Hero = ({ title, subtitle, cta, to, ...rest }) => {
   const inner = (
-    <>
+    <div className="hero-copy">
       <h2>{title}</h2>
       {subtitle && <p>{subtitle}</p>}
       {cta && (
@@ -12,23 +12,23 @@ export const Hero = ({ title, subtitle, cta, to }) => {
           {cta} <Icon name="arrow-right" size={15} />
         </span>
       )}
-    </>
+    </div>
   );
   return to ? (
-    <Link className="hero" to={to}>
+    <Link className="hero" to={to} {...rest}>
       {inner}
     </Link>
   ) : (
-    <div className="hero">{inner}</div>
+    <div className="hero" {...rest}>{inner}</div>
   );
 };
 
 /** Tiles - 2-column quick-access grid. */
-export const Tiles = ({ children }) => <div className="tiles">{children}</div>;
+export const Tiles = ({ children, ...rest }) => <div className="tiles" {...rest}>{children}</div>;
 
 /** Tile - one quick-access entry; `wide` spans both columns. */
-export const Tile = ({ to, icon, accent = false, title, subtitle, wide = false }) => (
-  <Link to={to} className={`tile ${wide ? 'tile-wide' : ''}`.trim()}>
+export const Tile = ({ to, icon, accent = false, title, subtitle, wide = false, ...rest }) => (
+  <Link to={to} className={`tile ${wide ? 'tile-wide' : ''}`.trim()} {...rest}>
     <div className={`ic ${accent ? 'tile-ic-accent' : 'tile-ic-brand'}`}>
       <Icon name={icon} size={21} />
     </div>
