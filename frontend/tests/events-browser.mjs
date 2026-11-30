@@ -7,7 +7,7 @@ const base = process.env.SMOKE_BASE_URL || 'http://127.0.0.1:4175';
 const description = 'Открытая тренировка для участников с любым уровнем подготовки. '.repeat(5);
 const events = [
   { id: 1, name: 'Открытая тренировка по функциональному тренингу', date: '2026-11-29', time: '12:00', placeName: 'HYDRA GYM', address: 'ул. Бакунина, 45А', district: 'Ленинский', description, link: 'https://example.com/event' },
-  { id: 2, name: 'Тренировка без ссылки', date: '2027-01-15', description, link: '-' },
+  { id: 2, name: 'Тренировка без ссылки', date: '2027-01-15', time: 'Время уточняется', description, link: '-' },
   { id: 3, name: 'Дата уточняется', date: null, description: 'Короткое описание' },
 ];
 const errors = [];
@@ -62,6 +62,7 @@ try {
   assert.equal(await cards.nth(1).getByRole('link', { name: 'Подробнее', exact: true }).count(), 0);
   await cards.nth(1).getByText('2027', { exact: true }).waitFor();
   await cards.nth(1).getByText('время уточняется', { exact: true }).waitFor();
+  await cards.nth(2).getByText('время уточняется', { exact: true }).waitFor();
   assert.equal(await cards.nth(2).locator('.event-card-date').innerText(), 'Дата уточняется');
   const text = first.locator('.event-card-description-text');
   assert.ok(await text.evaluate(e => e.scrollHeight > e.clientHeight));
