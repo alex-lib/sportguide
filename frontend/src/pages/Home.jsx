@@ -14,11 +14,8 @@ const Home = () => {
       />
       <Page>
         <Hero
-          to="/events"
           title="Найди тренировку рядом"
           subtitle="События, площадки и партнёры для занятий спортом в одном месте."
-          cta="Смотреть события"
-          data-tour="hero-events"
         />
 
         <SectionLabel>Быстрый доступ</SectionLabel>
