@@ -41,6 +41,26 @@ import java.util.List;
 @TestPropertySource(properties = "jwt.secret=catalog-admin-tests-secret-at-least-32-bytes")
 class CatalogAdminApiTest {
     @Test
+    void coachRangesAreBoundAndPassedToService() throws Exception {
+        mvc.perform(
+                        get("/api/coaches")
+                                .param("ageFrom", "25")
+                                .param("ageTo", "40")
+                                .param("experienceFrom", "0")
+                                .param("experienceTo", "10")
+                                .header("Authorization", token("SUBSCRIBER")))
+                .andExpect(status().isOk());
+        verify(coaches).findAllCoaches(null, null, null, null, null, false, 25, 40, 0, 10);
+        mvc.perform(
+                        get("/api/coaches")
+                                .param("ageFrom", "abc")
+                                .header("Authorization", token("SUBSCRIBER")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/coaches").param("ageFrom", "25"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void profileIsAvailableToSubscribersButEditingRemainsAdminOnly() throws Exception {
         var profile =
                 com.sport.service.web.models.coach.CoachResponse.builder()

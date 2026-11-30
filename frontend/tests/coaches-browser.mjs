@@ -81,12 +81,14 @@ try {
     assert.equal(await page.locator('.leaflet-popup-content a').getAttribute('href'), place.coordinates);
     assert.ok((await page.locator('.leaflet-popup-content').innerText()).includes(place.address));
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+    await page.goBack();
+    await page.locator('.map-modal-body').waitFor({ state: 'hidden' });
     assert.equal(await page.locator('.leaflet-container').count(), 0);
   }
   await page.getByRole('button', { name: 'Показать Без координат на карте', exact: true }).click();
   await page.getByRole('status').filter({ hasText: 'нет мест с координатами' }).waitFor();
-  await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await page.goBack();
+  await page.locator('.map-modal-body').waitFor({ state: 'hidden' });
   assert.equal(await page.getByRole('link', { name: 'Связаться с тренером', exact: true }).count(), 0);
   await page.getByRole('link', { name: 'Открыть карточку', exact: true }).first().click();
   const detail = page.locator('[data-tour="coach-profile"]');
@@ -107,7 +109,8 @@ try {
   assert.equal(await page.locator('.leaflet-marker-icon').count(), 1);
   await page.locator('.leaflet-marker-icon').click();
   assert.equal(await page.locator('.leaflet-popup-content a').getAttribute('href'), places[0].coordinates);
-  await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await page.goBack();
+  await page.locator('.map-modal-body').waitFor({ state: 'hidden' });
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);

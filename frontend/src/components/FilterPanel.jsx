@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { rangeError, rangeLabel } from '../utils/filterRanges.js';
 import {
   SearchField,
   ChipRail,
@@ -7,6 +8,7 @@ import {
   SheetSection,
   Button,
   Range,
+  Input,
   sportIconName,
   Icon,
 } from '../ui';
@@ -19,18 +21,19 @@ import {
  * opens a bottom sheet with every filter. Selecting a chip applies immediately
  * (pages reload on change); the sheet's "Применить" just closes it.
  *
- * Config item: { type: 'chip'|'multiselect'|'number', key, title, options?, value, min?, max?, label? }
+ * Config item: { type: 'chip'|'multiselect'|'number'|'range', key, title, options?, value, min?, max?, label? }
  */
 
 const isSportKey = (key = '') => key.toLowerCase().includes('sport');
 
 const filterActive = (f) => {
   if (!f || !f.type) return false;
+  if (f.type === 'range') return f.value?.from != null || f.value?.to != null;
   if (f.type === 'multiselect') return Array.isArray(f.value) && f.value.length > 0;
   return f.value !== null && f.value !== undefined && f.value !== '';
 };
 
-const FilterPanel = ({ filters, onFilterChange, onReset, searchPlaceholder = 'Поиск', hideQuickChips = false, search = '', onSearch }) => {
+const FilterPanel = ({ filters, onFilterChange, onReset, searchPlaceholder = 'Поиск', hideQuickChips = false, quickFilters, search = '', onSearch }) => {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   if (!filters || !Array.isArray(filters) || filters.length === 0) return null;
@@ -53,11 +56,28 @@ const FilterPanel = ({ filters, onFilterChange, onReset, searchPlaceholder = 'П
     }
   };
 
-  const clear = (f) => onFilterChange(f.key, f.type === 'multiselect' ? [] : null);
+  const clear = (f) => onFilterChange(f.key, f.type === 'multiselect' ? [] : f.type === 'range' ? {} : null);
+  const hasRangeError = filters.some(f => f.type === 'range' && rangeError(f.value, f.min, f.max));
 
-  const optionIcon = (f, opt) => (isSportKey(f.key) ? sportIconName(opt.label || opt.value) : opt.icon);
+  const optionIcon = (f, opt) => (isSportKey(f.key) ? sportIconName(opt.value) : opt.icon);
 
   const renderSheetFilter = (f) => {
+    if (f.type === 'range') {
+      const error = rangeError(f.value, f.min, f.max);
+      return <SheetSection key={f.key} title={f.title}>
+        <div className="filter-range">
+          {['from', 'to'].map(bound => <label key={bound}>
+            {bound === 'from' ? 'От' : 'До'}
+            <Input type="number" inputMode="numeric" min={f.min} max={f.max} step="1"
+              aria-label={`${f.title}: ${bound === 'from' ? 'от' : 'до'}`}
+              aria-invalid={!!error} aria-describedby={error ? `${f.key}-error` : undefined}
+              placeholder={String(bound === 'from' ? f.min : f.max)} value={f.value?.[bound] ?? ''}
+              onChange={e => onFilterChange(f.key, { ...f.value, [bound]: e.target.value === '' ? null : Number(e.target.value) })} />
+          </label>)}
+        </div>
+        {error && <p id={`${f.key}-error`} className="filter-range-error" role="alert">{error}</p>}
+      </SheetSection>;
+    }
     if (f.type === 'number') {
       return (
         <SheetSection key={f.key} title={f.title}>
@@ -101,7 +121,9 @@ const FilterPanel = ({ filters, onFilterChange, onReset, searchPlaceholder = 'П
       </div>
 
       <div className="filter-toolbar" data-tour={hideQuickChips ? 'chip-rail' : undefined}>
-        {!hideQuickChips && <ChipRail>
+        {quickFilters ? <ChipRail>{quickFilters.map(option => (
+          <FilterChip key={option.label} active={option.active} icon={option.icon} onClick={option.onClick}>{option.label}</FilterChip>
+        ))}</ChipRail> : !hideQuickChips && <ChipRail>
           {quick && (
             <FilterChip active={!filterActive(quick)} onClick={() => clear(quick)}>
               Все
@@ -126,6 +148,12 @@ const FilterPanel = ({ filters, onFilterChange, onReset, searchPlaceholder = 'П
       </div>
       {activeCount > 0 && <div className="active-filters" aria-label="Выбранные фильтры">
         {filters.filter(filterActive).flatMap(f => {
+          if (f.type === 'range') {
+            const label = `${f.title}: ${rangeLabel(f.value)}`;
+            return <FilterChip key={f.key} className="active-filter" aria-label={`Убрать фильтр: ${label}`} onClick={() => clear(f)}>
+              {label}<Icon name="x" size={14} />
+            </FilterChip>;
+          }
           const values = f.type === 'multiselect' ? f.value : [f.value];
           return values.map(value => {
             const label = `${f.title}: ${f.options?.find(option => option.value === value)?.label || value}`;
@@ -147,7 +175,7 @@ const FilterPanel = ({ filters, onFilterChange, onReset, searchPlaceholder = 'П
             <Button variant="tint" fullWidth onClick={onReset}>
               Сбросить
             </Button>
-            <Button fullWidth onClick={() => setSheetOpen(false)}>
+            <Button fullWidth disabled={hasRangeError} onClick={() => setSheetOpen(false)}>
               Применить
             </Button>
           </>

@@ -107,7 +107,13 @@ const JointTrainings = () => {
     setFilter({ date: null, sportType: [], district: null });
   };
 
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
   const filterConfig = [
+    { type: 'chip', key: 'date', title: 'Дата', value: filter.date, options: [
+      { value: toLocalISODate(new Date()), label: 'Сегодня' },
+      { value: toLocalISODate(tomorrow), label: 'Завтра' },
+    ] },
     { type: 'multiselect', key: 'sportType', title: 'Вид спорта', options: SPORT_TYPES, value: filter.sportType },
     { type: 'chip', key: 'district', title: 'Район', options: DISTRICTS, value: filter.district },
   ];
@@ -214,7 +220,6 @@ const JointTrainings = () => {
           onFilterChange={handleFilterChange}
           onReset={handleResetFilters}
           searchPlaceholder="Поиск тренировок"
-          hideQuickChips
           search={searchText}
           onSearch={(e) => setSearchText(e.target.value)}
         />

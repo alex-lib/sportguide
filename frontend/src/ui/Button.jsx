@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 /**
  * Button - the single button primitive.
  * variant: 'primary' (brand gradient) | 'ghost' (brand on tint) |
- *          'tint' (neutral) | 'danger' (red). size: 'md' | 'sm'.
+ *          'tint' (neutral) | 'warm' (muted orange) | 'danger' (red). size: 'md' | 'sm'.
  * Renders <button>, <a href> or router <Link to> while keeping the look.
  */
 const Button = ({

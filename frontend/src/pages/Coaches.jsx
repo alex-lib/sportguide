@@ -13,6 +13,7 @@ import {
   ErrorBanner,
   SkeletonList,
 } from '../ui';
+import { rangeError } from '../utils/filterRanges.js';
 import { pluralRu } from '../utils/plural.js';
 
 const Coaches = () => {
@@ -22,9 +23,9 @@ const Coaches = () => {
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState({
     sportTypes: [],
-    age: null,
+    age: {},
     sex: null,
-    yearsOfExperience: null,
+    yearsOfExperience: {},
   });
   const [searchText, setSearchText] = useState('');
 
@@ -32,15 +33,23 @@ const Coaches = () => {
 
   const loadCoaches = useCallback(async () => {
     const requestId = ++latestRequest.current;
+    if (rangeError(filter.age, 18, 100) || rangeError(filter.yearsOfExperience, 0, 80)) {
+      setCoaches([]);
+      setLoading(false);
+      setError('Проверьте диапазоны возраста и опыта в фильтрах.');
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
       const filterParams = {};
       if (searchText) filterParams.search = searchText;
       if (filter.sportTypes && filter.sportTypes.length > 0) filterParams.sportTypes = filter.sportTypes;
-      if (filter.age) filterParams.age = filter.age;
+      if (filter.age.from != null) filterParams.ageFrom = filter.age.from;
+      if (filter.age.to != null) filterParams.ageTo = filter.age.to;
       if (filter.sex) filterParams.sex = filter.sex;
-      if (filter.yearsOfExperience) filterParams.yearsOfExperience = filter.yearsOfExperience;
+      if (filter.yearsOfExperience.from != null) filterParams.experienceFrom = filter.yearsOfExperience.from;
+      if (filter.yearsOfExperience.to != null) filterParams.experienceTo = filter.yearsOfExperience.to;
 
       const response = await apiService.getCoaches(filterParams);
       if (requestId !== latestRequest.current) return;
@@ -63,14 +72,26 @@ const Coaches = () => {
   };
 
   const handleResetFilters = () => {
-    setFilter({ sportTypes: [], age: null, sex: null, yearsOfExperience: null });
+    setFilter({ sportTypes: [], age: {}, sex: null, yearsOfExperience: {} });
   };
 
   const filterConfig = [
     { type: 'multiselect', key: 'sportTypes', title: 'Вид спорта', options: SPORT_TYPES, value: filter.sportTypes },
     { type: 'chip', key: 'sex', title: 'Пол', options: SEX_OPTIONS, value: filter.sex },
-    { type: 'number', key: 'age', title: 'Возраст', value: filter.age, min: 18, max: 80 },
-    { type: 'number', key: 'yearsOfExperience', title: 'Опыт работы', value: filter.yearsOfExperience, min: 0, max: 50 },
+    { type: 'range', key: 'age', title: 'Возраст', value: filter.age, min: 18, max: 100 },
+    { type: 'range', key: 'yearsOfExperience', title: 'Опыт работы', value: filter.yearsOfExperience, min: 0, max: 80 },
+  ];
+
+  const noExperience = filter.yearsOfExperience.from == null && filter.yearsOfExperience.to == null;
+  const setQuick = (sportTypes = [], yearsOfExperience = {}) => setFilter(prev => ({ ...prev, sportTypes, yearsOfExperience }));
+  const quickFilters = [
+    { label: 'Все', active: !filter.sportTypes.length && noExperience, onClick: () => setQuick() },
+    ...[{ value: 'FITNESS', label: 'Фитнес' }, { value: 'STRETCHING', label: 'Растяжка' }].map(sport => ({
+      label: sport.label, active: filter.sportTypes.length === 1 && filter.sportTypes[0] === sport.value && noExperience,
+      onClick: () => setQuick([sport.value]),
+    })),
+    { label: 'Опыт от 5 лет', active: !filter.sportTypes.length && filter.yearsOfExperience.from === 5 && filter.yearsOfExperience.to == null,
+      onClick: () => setQuick([], { from: 5 }) },
   ];
 
   const eyebrow =
@@ -92,7 +113,7 @@ const Coaches = () => {
           onFilterChange={handleFilterChange}
           onReset={handleResetFilters}
           searchPlaceholder="Поиск тренеров"
-          hideQuickChips
+          quickFilters={quickFilters}
           search={searchText}
           onSearch={(e) => setSearchText(e.target.value)}
         />

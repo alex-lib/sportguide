@@ -2,10 +2,11 @@ import { Link } from 'react-router-dom';
 import Icon from './Icon.jsx';
 
 /** Hero - branded promo block on Home; renders a router Link when `to` set. */
-export const Hero = ({ title, subtitle, cta, to, ...rest }) => {
+export const Hero = ({ title, subtitle, cta, to, children, ...rest }) => {
   const inner = (
     <div className="hero-copy">
       <h2>{title}</h2>
+      {children}
       {subtitle && <p>{subtitle}</p>}
       {cta && (
         <span className="cta">

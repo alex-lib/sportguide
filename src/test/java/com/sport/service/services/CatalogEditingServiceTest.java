@@ -119,7 +119,7 @@ class CatalogEditingServiceTest {
         hidden.setShowInWeb(false);
         Coach expired = coach();
         expired.setExpiredDateForSubscriptionToBeCoach(LocalDate.now().minusDays(1));
-        when(coaches.findWithFilters(null, null, null, null, null))
+        when(coaches.findWithFilters(null, null, null, null, null, null, null, null, null))
                 .thenReturn(List.of(published, hidden, expired));
         assertEquals(
                 1,

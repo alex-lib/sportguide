@@ -73,7 +73,12 @@ try {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: '/tmp/sportguide-map-expanded.png' });
-  await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: 'Отмена', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Закрыть карту', exact: true }).count(), 0);
+  await page.evaluate(() => window.Telegram.WebView.receiveEvent('back_button_pressed'));
+
+  await page.locator('.map-modal-body').waitFor({ state: 'hidden' });
+  assert.equal(new URL(page.url()).hash, '#/places');
   await page.getByRole('button', { name: /Фильтры/ }).click();
   const sheet = page.getByRole('dialog', { name: 'Фильтры', exact: true });
   assert.equal(await page.evaluate(() => document.body.style.overflow), 'hidden');
@@ -101,12 +106,14 @@ try {
   await page.getByRole('button', { name: 'Повторить', exact: true }).click();
   await page.waitForFunction(() => document.querySelectorAll('.leaflet-marker-icon').length === 8);
   assert.equal(requests.at(-1).placeType, 'GYM'); assert.equal(requests.at(-1).page, undefined);
-  await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await page.goBack();
+  await page.locator('.map-modal-body').waitFor({ state: 'hidden' });
   await page.getByPlaceholder('Поиск мест').fill('ничего');
   await page.getByText('Мест не найдено', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Карта', exact: true }).click();
   await page.getByText('По выбранным фильтрам нет мест с координатами.', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+  await page.goBack();
+  await page.locator('.map-modal-body').waitFor({ state: 'hidden' });
   await page.getByPlaceholder('Поиск мест').fill('');
   await page.getByRole('button', { name: /Фильтры/ }).click();
   await page.getByRole('button', { name: 'Сбросить', exact: true }).click();

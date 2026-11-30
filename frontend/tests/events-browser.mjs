@@ -38,7 +38,19 @@ try {
   await first.getByText('воскресенье', { exact: true }).waitFor();
   await first.getByText('2026', { exact: true }).waitFor();
   await first.getByText('12:00', { exact: true }).waitFor();
-  await first.getByText('ул. Бакунина, 45А · Ленинский', { exact: true }).waitFor();
+  assert.equal(await first.locator('.date-badge-year').innerText(), '2026');
+  assert.equal(await first.locator('.event-card-fact dt').allTextContents().then(v => v.join(',')), 'Когда,Где');
+  const order = await first.locator('.date-badge').evaluate(e => {
+    const date = e.querySelector('.date-badge-date').getBoundingClientRect();
+    const weekday = e.querySelector('.date-badge-weekday').getBoundingClientRect();
+    const time = e.querySelector('.date-badge-time').getBoundingClientRect();
+    return date.bottom <= weekday.top && weekday.bottom <= time.top;
+  });
+  assert.equal(order, true, 'Date, weekday, then time inside one badge');
+  await first.getByText('ул. Бакунина, 45А', { exact: true }).waitFor();
+  await first.getByText('Ленинский', { exact: true }).waitFor();
+  const addressLines = await first.locator('.event-card-location p').evaluateAll(els => els.map(e => e.getBoundingClientRect().top));
+  assert.ok(addressLines[1] > addressLines[0]);
   const more = first.getByRole('link', { name: 'Подробнее', exact: true });
   assert.equal(await more.getAttribute('href'), events[0].link);
   assert.equal(await more.getAttribute('target'), '_blank');
