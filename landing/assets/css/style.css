@@ -1,5 +1,6 @@
 @font-face{font-family:Montserrat;src:url(../fonts/montserrat-400.ttf);font-weight:400;font-display:swap}
 .map-credit{text-decoration:underline;text-underline-offset:3px}
+:root{--product-screen-width:clamp(170px,23vh,220px)}
 @font-face{font-family:Montserrat;src:url(../fonts/montserrat-600.ttf);font-weight:600;font-display:swap}
 @font-face{font-family:Montserrat;src:url(../fonts/montserrat-800.ttf);font-weight:800;font-display:swap}
 @font-face{font-family:Montserrat;src:url(../fonts/montserrat-900.ttf);font-weight:900;font-display:swap}
@@ -72,3 +73,13 @@ body{min-width:0}.wrap{width:calc(100% - 80px)}.menu-toggle{display:none}h2 em{f
  .map-section .filter-list>div{padding:9px 0}
  .map-section .lead{margin:15px 0}
 }
+
+/* All app captures use the same viewport and the same frame dimensions. */
+.phone,.product-screen{width:var(--product-screen-width);border-radius:28px}
+.phone{padding:7px}
+.phone img{border-radius:20px}
+.product-screen{border-width:8px}
+.map-visual{flex-direction:column;align-items:center;padding-bottom:0}
+.map-note{position:relative;inset:auto;margin-top:170px;width:100%}
+@media(max-width:900px){:root{--product-screen-width:220px}}
+@media(max-width:600px){:root{--product-screen-width:min(180px,48vw)}.map-note{margin-top:220px}}
