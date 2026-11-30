@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import sportguideLogo from '../assets/sportguide-logo.webp';
+import heroArtwork from '../assets/material-hero-lettering.webp';
 import { Page, PageHeader, IconButton, Hero, SectionLabel, Tiles, Tile } from '../ui';
 
 const Home = () => {
@@ -15,18 +15,11 @@ const Home = () => {
       />
       <Page>
         <Hero
-          title={
-            <>
-              <span className="hero-title-intro">Найди тренировку</span>{' '}
-              <span className="hero-title-accent">рядом</span>
-            </>
-          }
+          artwork={heroArtwork}
+          title="Найди тренировку рядом"
           subtitle="События, площадки и партнёры для занятий спортом в одном месте."
         >
-          <div className="hero-brand">
-            <img src={sportguideLogo} alt="" width="38" height="38" />
-            <span>SportGuide</span>
-          </div>
+          <span>SportGuide</span>
         </Hero>
 
         <SectionLabel>Быстрый доступ</SectionLabel>

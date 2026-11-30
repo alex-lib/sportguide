@@ -198,6 +198,52 @@
   .hero h2, .hero-title-accent, .hero p, .hero-brand { color: CanvasText; }
 }
 
+/* Approved lettering is baked into the image; retain semantic copy for readers. */
+.hero--artwork {
+  display: block;
+  min-height: 0;
+  width: 100%;
+  max-width: 560px;
+  padding: 0;
+  margin-inline: auto;
+  background: #052e29;
+}
+
+.hero--artwork::before { display: none; }
+
+.hero-artwork {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.hero--artwork .hero-copy {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .hero--artwork { background: Canvas; padding: 24px; }
+  .hero-artwork { display: none; }
+  .hero--artwork .hero-copy {
+    position: relative;
+    width: auto;
+    height: auto;
+    max-width: none;
+    margin: 0;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    color: CanvasText;
+  }
+}
+
 /* Quiet orange keeps secondary navigation visible on either surface. */
 .btn-warm {
   background: linear-gradient(135deg, #f3d5b7, #e9bd96);
