@@ -7,6 +7,9 @@ const EventCard = ({ event, canEdit }) => {
   const calendarDate = validDate ? date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : null;
   const weekday = validDate ? date.toLocaleDateString('ru-RU', { weekday: 'long' }) : null;
   const hasDetails = event.link && event.link !== '-';
+  const time = event.time?.trim();
+  // The API also supplies this placeholder when the stored time is null.
+  const timeLabel = !time || time.toLowerCase() === 'время уточняется' ? 'время уточняется' : time;
 
   return (
     <Card className="event-card" data-tour="event-card">
@@ -17,7 +20,7 @@ const EventCard = ({ event, canEdit }) => {
           <dd className="event-card-when">
             <p className="event-card-date">{validDate ? <>{calendarDate} <span>{date.getFullYear()}</span></> : 'Дата уточняется'}</p>
             {weekday && <p className="event-card-weekday">{weekday}</p>}
-            <p className="event-card-time">{event.time || 'время уточняется'}</p>
+            <p className="event-card-time">{timeLabel}</p>
           </dd>
         </div>
         {(event.placeName || event.address || event.district) && <div className="event-card-fact">
