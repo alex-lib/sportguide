@@ -4,6 +4,7 @@ import Icon from './Icon.jsx';
 export const FilterChip = ({ active = false, icon, dot = false, className = '', children, ...rest }) => (
   <button
     type="button"
+    aria-pressed={active}
     className={`filter-chip ${active ? 'active' : ''} ${className}`.trim()}
     {...rest}
   >

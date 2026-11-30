@@ -6,13 +6,11 @@
 .event-card-fact + .event-card-fact { border-top: 1px solid var(--sep); margin-top: 12px; padding-top: 12px; }
 .event-card-fact dt { font-size: 11px; line-height: 1.5; color: var(--label-3); padding-top: 3px; }
 .event-card-fact dd { margin: 0; min-width: 0; }
-.event-card .date-badge-detailed { width: 100%; max-width: 220px; height: auto; padding: 0; border: 1px solid var(--material-border); border-radius: 13px; overflow: hidden; gap: 0; text-align: center; }
-.date-badge-date { display: flex; justify-content: center; align-items: baseline; flex-wrap: wrap; gap: 6px; padding: 8px 8px 0; }
-.event-card .date-badge .d { font-size: 25px; line-height: 1.2; }
-.event-card .date-badge .m { font-size: 13px; margin: 0; }
-.date-badge-year { font-size: 12px; color: var(--label-2); }
-.date-badge-weekday { display: block; font-size: 12px; line-height: 1.4; color: var(--label-2); padding: 3px 8px 8px; }
-.date-badge-time { display: block; align-self: stretch; padding: 7px 8px; border-top: 1px solid var(--sep); background: var(--fill); color: var(--brand); font-size: 14px; line-height: 1.4; font-weight: 700; font-variant-numeric: tabular-nums; }
+.event-card-when p { margin: 0; line-height: 1.5; }
+.event-card-date { font-size: 13px; font-weight: 600; color: var(--label); }
+.event-card-weekday { font-size: 12px; color: var(--label-2); }
+.event-card-time { font-size: 15px; font-weight: 700; color: var(--brand); }
+.event-card-when .event-card-time { margin-top: 4px; }
 .event-card-location { overflow-wrap: anywhere; }
 .event-card-location strong { display: block; font-size: 14px; line-height: 1.4; font-weight: 600; }
 .event-card-location p { color: var(--label-2); font-size: 12px; line-height: 1.5; margin: 2px 0 0; }

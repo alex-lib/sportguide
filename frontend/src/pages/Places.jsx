@@ -131,7 +131,7 @@ const Places = () => {
     <>
       <PageHeader
         title="Места"
-        action={<IconButton icon="map" label="Карта" onClick={() => setMapOpen(true)} data-tour="places-map-btn" />}
+        action={<IconButton className="glass-icon" icon="map" label="Карта" onClick={() => setMapOpen(true)} data-tour="places-map-btn" />}
       />
       <Page>
         {canManage && <Button to="/places/new" fullWidth className="catalog-create">Добавить место</Button>}

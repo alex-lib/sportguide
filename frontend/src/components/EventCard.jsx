@@ -1,9 +1,11 @@
-import { Card, CardTitle, CardText, Icon, DateBadge, Button } from '../ui';
+import { Card, CardTitle, CardText, Icon, Button } from '../ui';
 
 const EventCard = ({ event, canEdit }) => {
   // API dates are calendar dates in Voronezh, not UTC timestamps.
   const date = /^\d{4}-\d{2}-\d{2}$/.test(event.date || '') ? new Date(`${event.date}T12:00:00`) : null;
   const validDate = date && !Number.isNaN(date.getTime());
+  const calendarDate = validDate ? date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : null;
+  const weekday = validDate ? date.toLocaleDateString('ru-RU', { weekday: 'long' }) : null;
   const hasDetails = event.link && event.link !== '-';
 
   return (
@@ -12,7 +14,11 @@ const EventCard = ({ event, canEdit }) => {
       <dl className="event-card-facts">
         <div className="event-card-fact">
           <dt>Когда</dt>
-          <dd><DateBadge date={validDate ? date : undefined} detailed time={event.time} /></dd>
+          <dd className="event-card-when">
+            <p className="event-card-date">{validDate ? <>{calendarDate} <span>{date.getFullYear()}</span></> : 'Дата уточняется'}</p>
+            {weekday && <p className="event-card-weekday">{weekday}</p>}
+            <p className="event-card-time">{event.time || 'Время уточняется'}</p>
+          </dd>
         </div>
         {(event.placeName || event.address || event.district) && <div className="event-card-fact">
           <dt>Где</dt>

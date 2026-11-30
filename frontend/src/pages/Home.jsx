@@ -11,7 +11,7 @@ const Home = () => {
         eyebrow="Воронеж"
         eyebrowIcon="map-pin"
         title="Привет, чем займёмся?"
-        action={<IconButton icon="settings" label="Настройки" onClick={() => navigate('/settings')} />}
+        action={<IconButton className="glass-icon" icon="settings" label="Настройки" onClick={() => navigate('/settings')} />}
       />
       <Page>
         <Hero

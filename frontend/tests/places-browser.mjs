@@ -47,6 +47,14 @@ try {
   assert.equal(await cards.count(), 20);
   assert.equal(await page.locator('.page-header .eyebrow').count(), 0);
   assert.equal(requests.every(r => r.page === '0' && r.size === '20'), true);
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await page.waitForTimeout(150);
+  const toolbar = await page.locator('.filter-toolbar').boundingBox();
+  assert.ok(Math.abs(toolbar.y - 8) < 2, 'Filters remain pinned while scrolling');
+  await page.getByRole('button', { name: /Фильтры/ }).click();
+  await page.getByRole('dialog', { name: 'Фильтры', exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole('button', { name: 'Далее', exact: true }).click();
   await page.getByText('Место 21', { exact: true }).waitFor();
   assert.equal(await cards.count(), 20);
@@ -57,6 +65,13 @@ try {
   await page.getByRole('button', { name: 'Карта', exact: true }).click();
   await page.waitForFunction(() => document.querySelectorAll('.leaflet-marker-icon').length === 45);
   assert.equal(requests.at(-1).page, undefined);
+  const markerBefore = await page.locator('.leaflet-marker-icon').first().getAttribute('style');
+  await page.locator('.leaflet-control-zoom-in').click();
+  await page.waitForFunction(before => document.querySelector('.leaflet-marker-icon').getAttribute('style') !== before, markerBefore);
+  await page.waitForTimeout(300);
+  await page.locator('.leaflet-control-zoom-out').click();
+  const zoomButton = await page.locator('.leaflet-control-zoom-in').boundingBox();
+  assert.ok(zoomButton.width >= 44 && zoomButton.height >= 44);
   for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 600 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
     await page.setViewportSize(viewport);
     await page.waitForTimeout(400);
