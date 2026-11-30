@@ -26,12 +26,11 @@ try {
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     const layout = await page.locator('.hero').evaluate(e => {
-      const a = e.querySelector('.hero-title-intro'), b = e.querySelector('.hero-title-accent'), p = e.querySelector('p');
-      const x = getComputedStyle(a), y = getComputedStyle(b);
-      const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect(), pr = p.getBoundingClientRect(), brand = e.querySelector('.hero-brand').getBoundingClientRect();
-      return { same: ['fontFamily', 'fontWeight', 'fontSize', 'color'].every(k => x[k] === y[k]), aligned: Math.abs(ar.bottom - br.top) < 1, brandBetween: brand.top >= br.bottom && brand.bottom <= pr.top };
+      const image = e.querySelector('.hero-artwork');
+      return { zoom: image.getBoundingClientRect().width / e.clientWidth, title: e.querySelector('h2').textContent };
     });
-    assert.ok(layout.same && layout.aligned && layout.brandBetween, JSON.stringify(layout));
+    assert.ok(Math.abs(layout.zoom - 1.08) < 0.01, JSON.stringify(layout));
+    assert.equal(layout.title, 'Найди тренировку рядом');
   }
   await page.setViewportSize({ width: 390, height: 844 });
   const go = async path => { await page.evaluate(path => { location.hash = path; }, path); };
@@ -69,7 +68,8 @@ try {
   await sheet.getByRole('button', { name: 'Применить', exact: true }).click();
   await clickRequest('Опыт от 5 лет', '/api/coaches', p => p.experienceFrom === '5');
   assert.deepEqual(requests.at(-1).params, { ageFrom: '25', ageTo: '40', sex: 'FEMALE', experienceFrom: '5' });
-  await clickRequest('Растяжка', '/api/coaches', p => p.sportTypes === 'STRETCHING');
+  assert.equal(await page.locator('.filter-toolbar').getByRole('button', { name: 'Растяжка', exact: true }).count(), 0);
+  await clickRequest('Фитнес', '/api/coaches', p => p.sportTypes === 'FITNESS');
   assert.equal(requests.at(-1).params.experienceFrom, undefined);
   await clickRequest('Все', '/api/coaches', p => !p.sportTypes);
   assert.equal(requests.at(-1).params.ageFrom, '25');
@@ -87,8 +87,7 @@ try {
   assert.equal(requests.at(-1).params.page, '0');
   await clickRequest('На улице', '/api/places', p => p.outdoor === 'true');
   assert.equal(requests.at(-1).params.placeType, undefined);
-  await clickRequest('Бассейны', '/api/places', p => p.placeType === 'SWIMMING_POOL');
-  assert.equal(requests.at(-1).params.outdoor, undefined);
+  assert.equal(await page.locator('.filter-toolbar').getByRole('button', { name: 'Бассейны', exact: true }).count(), 0);
   await clickRequest('Все', '/api/places', p => !p.placeType && !p.outdoor);
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -110,5 +109,5 @@ try {
   assert.equal((new Date(tomorrow) - new Date(today)) / 86400000, 1);
   await clickRequest('Все', '/api/joint-trainings', p => !p.date);
   assert.deepEqual(errors, []);
-  console.log('PASS: hero typography/spacing, 28 distinct sport glyphs, valid/invalid/open ranges and zero, preserved filters, quick presets and page reset, equal action sizes, both themes at 320–1440px, training dates.');
+  console.log('PASS: hero artwork/crop, 28 distinct sport glyphs, valid/invalid/open ranges and zero, preserved filters, reduced quick presets and page reset, equal action sizes, both themes at 320–1440px, training dates.');
 } finally { await browser.close(); }
