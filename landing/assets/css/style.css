@@ -1,4 +1,5 @@
 @font-face{font-family:Montserrat;src:url(../fonts/montserrat-400.ttf);font-weight:400;font-display:swap}
+.map-credit{text-decoration:underline;text-underline-offset:3px}
 @font-face{font-family:Montserrat;src:url(../fonts/montserrat-600.ttf);font-weight:600;font-display:swap}
 @font-face{font-family:Montserrat;src:url(../fonts/montserrat-800.ttf);font-weight:800;font-display:swap}
 @font-face{font-family:Montserrat;src:url(../fonts/montserrat-900.ttf);font-weight:900;font-display:swap}
