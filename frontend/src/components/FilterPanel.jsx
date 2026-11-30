@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { rangeError, rangeLabel } from '../utils/filterRanges.js';
 import {
   SearchField,
@@ -16,8 +16,8 @@ import {
 /*
  * Shared, config-driven filter UI.
  *
- * Presentation (HIG 2026): a static search field + a horizontal quick-chip
- * rail surfacing the first chip/multiselect filter, plus a "Фильтры" chip that
+ * Search expands in place of the quick-chip rail; collapsing preserves the query.
+ * The rail surfaces the first chip/multiselect filter, plus a "Фильтры" control that
  * opens a bottom sheet with every filter. Selecting a chip applies immediately
  * (pages reload on change); the sheet's "Применить" just closes it.
  *
@@ -35,10 +35,22 @@ const filterActive = (f) => {
 
 const FilterPanel = ({ filters, onFilterChange, onReset, searchPlaceholder = 'Поиск', hideQuickChips = false, quickFilters, search = '', onSearch }) => {
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchToggle = useRef(null);
+  const searchInput = useRef(null);
+  const collapseSearch = () => {
+    setSearchOpen(false);
+    requestAnimationFrame(() => searchToggle.current?.focus());
+  };
+  const clearSearch = () => {
+    onSearch?.({ target: { value: '' } });
+    searchInput.current?.focus();
+  };
 
   if (!filters || !Array.isArray(filters) || filters.length === 0) return null;
   if (typeof onFilterChange !== 'function' || typeof onReset !== 'function') return null;
 
+  const canSearch = typeof onSearch === 'function';
   const quick = filters.find((f) => f && (f.type === 'chip' || f.type === 'multiselect'));
   const activeCount = filters.filter(filterActive).length;
 
@@ -114,39 +126,65 @@ const FilterPanel = ({ filters, onFilterChange, onReset, searchPlaceholder = 'П
     );
   };
 
+  const quickRail = quickFilters ? (
+    <ChipRail>
+      {quickFilters.map(option => (
+        <FilterChip key={option.label} active={option.active} icon={option.icon} onClick={option.onClick}>
+          {option.label}
+        </FilterChip>
+      ))}
+    </ChipRail>
+  ) : !hideQuickChips && (
+    <ChipRail>
+      {quick && (
+        <FilterChip active={!filterActive(quick)} onClick={() => clear(quick)}>
+          Все
+        </FilterChip>
+      )}
+      {quick?.options?.map(opt => opt?.value ? (
+        <FilterChip key={opt.value} active={isSelected(quick, opt.value)}
+          icon={optionIcon(quick, opt)} onClick={() => toggle(quick, opt.value)}>
+          {opt.label || opt.value}
+        </FilterChip>
+      ) : null)}
+    </ChipRail>
+  );
+
   return (
     <>
-      <div data-tour="search-field-wrapper">
-        <SearchField placeholder={searchPlaceholder} value={search} onChange={onSearch} />
-      </div>
-
       <div className="filter-toolbar" data-tour={hideQuickChips ? 'chip-rail' : undefined}>
-        {quickFilters ? <ChipRail>{quickFilters.map(option => (
-          <FilterChip key={option.label} active={option.active} icon={option.icon} onClick={option.onClick}>{option.label}</FilterChip>
-        ))}</ChipRail> : !hideQuickChips && <ChipRail>
-          {quick && (
-            <FilterChip active={!filterActive(quick)} onClick={() => clear(quick)}>
-              Все
-            </FilterChip>
-          )}
-          {quick?.options?.map((opt) =>
-            opt && opt.value ? (
-              <FilterChip
-                key={opt.value}
-                active={isSelected(quick, opt.value)}
-                icon={optionIcon(quick, opt)}
-                onClick={() => toggle(quick, opt.value)}
-              >
-                {opt.label || opt.value}
-              </FilterChip>
-            ) : null
-          )}
-        </ChipRail>}
-        <FilterChip className="filter-trigger" icon="sliders-horizontal" onClick={() => setSheetOpen(true)}>
-          Фильтры{activeCount ? ` · ${activeCount}` : ''}
+        {searchOpen ? (
+          <div className="filter-search" data-tour="search-field-wrapper">
+            <SearchField placeholder={searchPlaceholder} value={search} onChange={onSearch}
+              inputRef={searchInput} autoFocus
+              onKeyDown={event => {
+                if (event.key === 'Escape') { event.preventDefault(); collapseSearch(); }
+                if (event.key === 'Enter') { event.preventDefault(); event.currentTarget.blur(); }
+              }} />
+            {search && <button type="button" className="toolbar-icon" aria-label="Очистить поиск" onClick={clearSearch}>
+              <Icon name="x" size={17} />
+            </button>}
+            <button type="button" className="toolbar-icon" aria-label="Свернуть поиск" onClick={collapseSearch}>
+              <Icon name="arrow-left" size={18} />
+            </button>
+          </div>
+        ) : <>
+          {canSearch && <button type="button" ref={searchToggle} className="toolbar-icon" aria-label="Развернуть поиск"
+            data-tour="search-field-wrapper" aria-expanded={false} onClick={() => setSearchOpen(true)}>
+            <Icon name="search" size={18} />
+          </button>}
+          {quickRail}
+        </>}
+        <FilterChip className="filter-trigger" icon="sliders-horizontal" onClick={() => setSheetOpen(true)}
+          aria-label={activeCount ? `Фильтры: ${activeCount}` : 'Фильтры'} title="Фильтры"
+          aria-haspopup="dialog" aria-expanded={sheetOpen} aria-pressed={undefined}>
+          {activeCount > 0 && <span className="filter-count" aria-hidden="true">{activeCount}</span>}
         </FilterChip>
       </div>
-      {activeCount > 0 && <div className="active-filters" aria-label="Выбранные фильтры">
+      {(activeCount > 0 || search) && <div className="active-filters" aria-label="Выбранные фильтры">
+        {search && <FilterChip className="active-filter" aria-label={`Убрать поиск: ${search}`} onClick={clearSearch}>
+          Поиск: {search}<Icon name="x" size={14} />
+        </FilterChip>}
         {filters.filter(filterActive).flatMap(f => {
           if (f.type === 'range') {
             const label = `${f.title}: ${rangeLabel(f.value)}`;

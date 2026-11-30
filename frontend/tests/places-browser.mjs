@@ -123,6 +123,7 @@ try {
   assert.equal(requests.at(-1).placeType, 'GYM'); assert.equal(requests.at(-1).page, undefined);
   await page.goBack();
   await page.locator('.map-modal-body').waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Развернуть поиск', exact: true }).click();
   await page.getByPlaceholder('Поиск мест').fill('ничего');
   await page.getByText('Мест не найдено', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Карта', exact: true }).click();

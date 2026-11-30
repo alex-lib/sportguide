@@ -47,6 +47,10 @@ try {
     return date.bottom <= weekday.top && weekday.bottom <= time.top;
   });
   assert.equal(order, true, 'Date, weekday, then time as plain lines');
+  assert.equal(await first.locator('.event-card-when').evaluate(e => {
+    const styles = [...e.querySelectorAll('p')].map(el => getComputedStyle(el));
+    return styles.every(s => ['fontFamily', 'fontSize', 'fontWeight', 'color'].every(key => s[key] === styles[2][key]));
+  }), true, 'Date and weekday match time typography');
   await first.getByText('ул. Бакунина, 45А', { exact: true }).waitFor();
   await first.getByText('Ленинский', { exact: true }).waitFor();
   const addressLines = await first.locator('.event-card-location p').evaluateAll(els => els.map(e => e.getBoundingClientRect().top));

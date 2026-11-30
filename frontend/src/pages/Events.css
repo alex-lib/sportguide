@@ -7,9 +7,7 @@
 .event-card-fact dt { font-size: 11px; line-height: 1.5; color: var(--label-3); padding-top: 3px; }
 .event-card-fact dd { margin: 0; min-width: 0; }
 .event-card-when p { margin: 0; line-height: 1.5; }
-.event-card-date { font-size: 13px; font-weight: 600; color: var(--label); }
-.event-card-weekday { font-size: 12px; color: var(--label-2); }
-.event-card-time { font-size: 15px; font-weight: 700; color: var(--brand); }
+.event-card-date, .event-card-weekday, .event-card-time { font-size: 15px; font-weight: 700; color: var(--brand); }
 .event-card-when .event-card-time { margin-top: 4px; }
 .event-card-location { overflow-wrap: anywhere; }
 .event-card-location strong { display: block; font-size: 14px; line-height: 1.4; font-weight: 600; }

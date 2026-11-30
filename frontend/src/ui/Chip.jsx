@@ -22,11 +22,14 @@ export const ChipRail = ({ children, className = '', ...rest }) => (
 );
 
 /** SearchField - static-friendly search input with a leading icon. */
-export const SearchField = ({ placeholder = 'Поиск', value, onChange, readOnly, onClick }) => (
+export const SearchField = ({ placeholder = 'Поиск', value, onChange, readOnly, onClick, inputRef, autoFocus, onKeyDown }) => (
   <div className="search-field" onClick={onClick}>
     <Icon name="search" size={18} />
     <input
       type="search"
+      ref={inputRef}
+      autoFocus={autoFocus}
+      onKeyDown={onKeyDown}
       placeholder={placeholder}
       aria-label={placeholder}
       value={value}

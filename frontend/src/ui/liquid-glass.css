@@ -130,3 +130,19 @@
   :is(.tabbar, .filter-toolbar, .glass-icon, .map-container .leaflet-control-zoom)::after { display: none; }
   .tabbar .tab.active, .filter-toolbar .filter-chip.active { background: Highlight; color: HighlightText; border-color: Highlight; }
 }
+
+/* Search replaces only the quick rail, keeping full filters within reach. */
+.filter-search { display: flex; align-items: center; flex: 1; min-width: 0; gap: 2px; }
+.filter-toolbar .search-field { flex: 1; min-width: 0; width: auto; margin: 0; padding: 0 8px; min-height: 44px; background: transparent; border-radius: 11px; }
+.filter-toolbar .search-field input { font-size: 14px; min-width: 0; min-height: 44px; }
+.filter-toolbar .search-field input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.filter-toolbar .search-field:focus-within { outline-offset: -2px; }
+.toolbar-icon { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 8px; flex-shrink: 0; border: 0; border-radius: 12px; background: transparent; color: var(--brand); cursor: pointer; }
+.filter-toolbar .filter-trigger { min-width: 44px; justify-content: center; margin-left: auto; gap: 4px; padding-inline: 8px; }
+.filter-count { font-size: 11px; font-weight: 700; }
+.active-filter { overflow-wrap: anywhere; }
+@media (max-width: 360px) {
+  .filter-toolbar { gap: 2px; }
+  .filter-toolbar .search-field { padding-inline: 5px; gap: 5px; }
+  .filter-toolbar .search-field input { font-size: 13px; }
+}
