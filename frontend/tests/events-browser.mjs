@@ -34,11 +34,27 @@ try {
   await cards.first().waitFor();
   assert.equal(await cards.count(), 3);
   const first = cards.first();
-  assert.equal(await first.locator('.date-badge .d').innerText(), '29');
+  assert.equal(await first.locator('.event-card-date').innerText(), '29 ноября 2026');
+  assert.equal(await first.locator('.date-badge').count(), 0);
   await first.getByText('воскресенье', { exact: true }).waitFor();
   await first.getByText('2026', { exact: true }).waitFor();
   await first.getByText('12:00', { exact: true }).waitFor();
-  await first.getByText('ул. Бакунина, 45А · Ленинский', { exact: true }).waitFor();
+  assert.equal(await first.locator('.event-card-fact dt').allTextContents().then(v => v.join(',')), 'Когда,Где');
+  const order = await first.locator('.event-card-when').evaluate(e => {
+    const date = e.querySelector('.event-card-date').getBoundingClientRect();
+    const weekday = e.querySelector('.event-card-weekday').getBoundingClientRect();
+    const time = e.querySelector('.event-card-time').getBoundingClientRect();
+    return date.bottom <= weekday.top && weekday.bottom <= time.top;
+  });
+  assert.equal(order, true, 'Date, weekday, then time as plain lines');
+  assert.equal(await first.locator('.event-card-when').evaluate(e => {
+    const styles = [...e.querySelectorAll('p')].map(el => getComputedStyle(el));
+    return styles.every(s => ['fontFamily', 'fontSize', 'fontWeight', 'color'].every(key => s[key] === styles[2][key]));
+  }), true, 'Date and weekday match time typography');
+  await first.getByText('ул. Бакунина, 45А', { exact: true }).waitFor();
+  await first.getByText('Ленинский', { exact: true }).waitFor();
+  const addressLines = await first.locator('.event-card-location p').evaluateAll(els => els.map(e => e.getBoundingClientRect().top));
+  assert.ok(addressLines[1] > addressLines[0]);
   const more = first.getByRole('link', { name: 'Подробнее', exact: true });
   assert.equal(await more.getAttribute('href'), events[0].link);
   assert.equal(await more.getAttribute('target'), '_blank');
@@ -46,7 +62,7 @@ try {
   assert.equal(await cards.nth(1).getByRole('link', { name: 'Подробнее', exact: true }).count(), 0);
   await cards.nth(1).getByText('2027', { exact: true }).waitFor();
   await cards.nth(1).getByText('Время уточняется', { exact: true }).waitFor();
-  assert.equal(await cards.nth(2).locator('.date-badge .d').innerText(), '—');
+  assert.equal(await cards.nth(2).locator('.event-card-date').innerText(), 'Дата уточняется');
   const text = first.locator('.event-card-description-text');
   assert.ok(await text.evaluate(e => e.scrollHeight > e.clientHeight));
   await first.getByText('Развернуть описание', { exact: true }).click();

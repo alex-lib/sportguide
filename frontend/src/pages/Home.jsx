@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import heroArtwork from '../assets/material-hero-lettering.webp';
 import { Page, PageHeader, IconButton, Hero, SectionLabel, Tiles, Tile } from '../ui';
 
 const Home = () => {
@@ -10,18 +11,16 @@ const Home = () => {
         eyebrow="Воронеж"
         eyebrowIcon="map-pin"
         title="Привет, чем займёмся?"
-        action={<IconButton icon="settings" label="Настройки" onClick={() => navigate('/settings')} />}
+        action={<IconButton className="glass-icon" icon="settings" label="Настройки" onClick={() => navigate('/settings')} />}
       />
       <Page>
         <Hero
-          title={
-            <>
-              <span className="hero-title-intro">Найди тренировку</span>{' '}
-              <span className="hero-title-accent">рядом</span>
-            </>
-          }
+          artwork={heroArtwork}
+          title="Найди тренировку рядом"
           subtitle="События, площадки и партнёры для занятий спортом в одном месте."
-        />
+        >
+          <span>SportGuide</span>
+        </Hero>
 
         <SectionLabel>Быстрый доступ</SectionLabel>
         <Tiles data-tour="tiles">

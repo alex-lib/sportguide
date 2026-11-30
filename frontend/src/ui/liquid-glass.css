@@ -1,0 +1,148 @@
+/* Glass is limited to controls; content cards retain their opaque surfaces. */
+:root {
+  --liquid-bg: linear-gradient(135deg, #ffffffbd, #f4fff475 65%, #ffffffa3);
+  --liquid-border: #ffffffbd;
+  --liquid-shadow: inset 0 1px 1px #fff, inset 0 -1px 1px #709f873b, 0 12px 28px -15px #063e375e;
+  --liquid-glint: linear-gradient(130deg, #ffffff26, transparent 42%, #ffffff08 76%, #ffffff28);
+  --liquid-active: linear-gradient(145deg, #b9e7d05c, #73a39329);
+  --liquid-active-border: #ffffff75;
+}
+
+:root[data-theme='dark'] {
+  --liquid-bg: linear-gradient(135deg, #355b48a6, #16392e80 65%, #42635180);
+  --liquid-border: #d4ffdd42;
+  --liquid-shadow: inset 0 1px 1px #d3ffe45c, inset 0 -1px 1px #071e1d7d, 0 12px 28px -15px #000b;
+  --liquid-glint: linear-gradient(130deg, #e7fff014, transparent 42%, #ffffff05 76%, #ddffe81a);
+  --liquid-active: linear-gradient(145deg, #608b7270, #2c604559);
+  --liquid-active-border: #e1ffe53d;
+}
+
+:is(.tabbar, .filter-toolbar, .glass-icon, .map-container .leaflet-control-zoom) {
+  background: var(--surface-grad);
+  border: 1px solid var(--sep);
+  box-shadow: var(--shadow-card);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(.tabbar, .filter-toolbar, .glass-icon, .map-container .leaflet-control-zoom) {
+    background: var(--liquid-bg);
+    border-color: var(--liquid-border);
+    box-shadow: var(--liquid-shadow);
+    -webkit-backdrop-filter: blur(22px) saturate(155%);
+    backdrop-filter: blur(22px) saturate(155%);
+  }
+}
+
+:is(.tabbar, .filter-toolbar, .glass-icon, .map-container .leaflet-control-zoom)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: var(--liquid-glint);
+}
+
+.tabbar .tab {
+  position: relative;
+  z-index: 1;
+  color: var(--label-2);
+  border: 1px solid transparent;
+}
+
+.tabbar .tab.active {
+  color: var(--brand);
+  background: var(--liquid-active);
+  border-color: var(--liquid-active-border);
+  box-shadow: inset 0 1px var(--liquid-active-border), 0 2px 6px #07352a12;
+}
+
+.filter-toolbar {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  z-index: 20;
+  padding: 6px;
+  gap: 6px;
+  border-radius: 18px;
+}
+
+.filter-toolbar > * { position: relative; z-index: 1; }
+.filter-toolbar .chip-rail { gap: 4px; }
+.filter-toolbar .filter-chip {
+  background: transparent;
+  color: var(--label-2);
+  border-color: transparent;
+  box-shadow: none;
+  padding-inline: 10px;
+  font-size: 13px;
+  border-radius: 12px;
+}
+.filter-toolbar .filter-chip.active { background: var(--brand-solid); color: #fff; }
+.filter-toolbar .filter-trigger { color: var(--brand); }
+
+.glass-icon { position: relative; }
+.glass-icon > svg { position: relative; z-index: 1; }
+
+.map-container .leaflet-control-zoom {
+  position: relative;
+  border-radius: 18px;
+  padding: 5px;
+  overflow: hidden;
+}
+.map-container .leaflet-control-zoom a {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  line-height: 1;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--label);
+  font-size: 24px;
+}
+.map-container .leaflet-control-zoom a + a { border-top: 1px solid var(--sep); border-radius: 0 0 12px 12px; }
+.map-container .leaflet-control-zoom a:hover { background: var(--fill); color: var(--brand); }
+.map-container .leaflet-control-zoom a:focus-visible { outline-offset: -3px; }
+.map-container .leaflet-control-zoom a.leaflet-disabled { color: var(--label-3); opacity: .55; cursor: default; background: transparent; }
+
+@media (prefers-reduced-transparency: reduce) {
+  :is(.tabbar, .filter-toolbar, .glass-icon, .map-container .leaflet-control-zoom) {
+    background: var(--surface);
+    border-color: var(--sep);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :is(.tabbar, .filter-toolbar, .glass-icon, .map-container .leaflet-control-zoom)::after { display: none; }
+}
+
+@media (forced-colors: active) {
+  :is(.tabbar, .filter-toolbar, .glass-icon, .map-container .leaflet-control-zoom) {
+    background: Canvas;
+    border-color: ButtonText;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  :is(.tabbar, .filter-toolbar, .glass-icon, .map-container .leaflet-control-zoom)::after { display: none; }
+  .tabbar .tab.active, .filter-toolbar .filter-chip.active { background: Highlight; color: HighlightText; border-color: Highlight; }
+}
+
+/* Search replaces only the quick rail, keeping full filters within reach. */
+.filter-search { display: flex; align-items: center; flex: 1; min-width: 0; gap: 2px; }
+.filter-toolbar .search-field { flex: 1; min-width: 0; width: auto; margin: 0; padding: 0 8px; min-height: 44px; background: transparent; border-radius: 11px; }
+.filter-toolbar .search-field input { font-size: 14px; min-width: 0; min-height: 44px; }
+.filter-toolbar .search-field input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.filter-toolbar .search-field:focus-within { outline-offset: -2px; }
+.toolbar-icon { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 8px; flex-shrink: 0; border: 0; border-radius: 12px; background: transparent; color: var(--brand); cursor: pointer; }
+.filter-toolbar .filter-trigger { min-width: 44px; justify-content: center; margin-left: auto; gap: 4px; padding-inline: 8px; }
+.filter-count { font-size: 11px; font-weight: 700; }
+.active-filter { overflow-wrap: anywhere; }
+@media (max-width: 360px) {
+  .filter-toolbar { gap: 2px; }
+  .filter-toolbar .search-field { padding-inline: 5px; gap: 5px; }
+  .filter-toolbar .search-field input { font-size: 13px; }
+}

@@ -62,6 +62,33 @@ public class CoachService {
             Integer yearsOfExperience,
             String search,
             boolean includeHidden) {
+        return findAllCoaches(
+                sportTypesRequest,
+                age,
+                sex,
+                yearsOfExperience,
+                search,
+                includeHidden,
+                null,
+                null,
+                null,
+                null);
+    }
+
+    @Transactional(readOnly = true)
+    public ListCoachResponse findAllCoaches(
+            List<String> sportTypesRequest,
+            Integer age,
+            String sex,
+            Integer yearsOfExperience,
+            String search,
+            boolean includeHidden,
+            Integer ageFrom,
+            Integer ageTo,
+            Integer experienceFrom,
+            Integer experienceTo) {
+        validateRange(ageFrom, ageTo, 18, 100, "Возраст");
+        validateRange(experienceFrom, experienceTo, 0, 80, "Опыт работы");
         List<SportType> sportTypes = null;
         if (sportTypesRequest != null && !sportTypesRequest.isEmpty()) {
             sportTypes =
@@ -70,7 +97,15 @@ public class CoachService {
         Sex sexEnum = sex != null ? Sex.valueOf(sex) : null;
         var result =
                 coachRepository.findWithFilters(
-                        sportTypes, sexEnum, age, yearsOfExperience, search);
+                        sportTypes,
+                        sexEnum,
+                        age,
+                        yearsOfExperience,
+                        search,
+                        ageFrom,
+                        ageTo,
+                        experienceFrom,
+                        experienceTo);
         if (!includeHidden)
             result =
                     result.stream()
@@ -82,6 +117,14 @@ public class CoachService {
                                                             .isBefore(LocalDate.now()))
                             .toList();
         return coachMapper.listCoachToListCoachResponse(result);
+    }
+
+    private static void validateRange(Integer from, Integer to, int min, int max, String name) {
+        if ((from != null && (from < min || from > max))
+                || (to != null && (to < min || to > max))
+                || (from != null && to != null && from > to)) {
+            throw new IllegalArgumentException(name + ": некорректный диапазон");
+        }
     }
 
     @Transactional

@@ -67,6 +67,10 @@ public class CoachController {
             @RequestParam(required = false) String sex,
             @RequestParam(required = false) Integer yearsOfExperience,
             @RequestParam(required = false) String search,
+            @RequestParam(required = false) Integer ageFrom,
+            @RequestParam(required = false) Integer ageTo,
+            @RequestParam(required = false) Integer experienceFrom,
+            @RequestParam(required = false) Integer experienceTo,
             Authentication authentication) {
         return coachService.findAllCoaches(
                 sportTypes,
@@ -75,7 +79,11 @@ public class CoachController {
                 yearsOfExperience,
                 search,
                 authentication.getAuthorities().stream()
-                        .anyMatch(role -> role.getAuthority().equals("ROLE_ADMIN")));
+                        .anyMatch(role -> role.getAuthority().equals("ROLE_ADMIN")),
+                ageFrom,
+                ageTo,
+                experienceFrom,
+                experienceTo);
     }
 
     @PreAuthorize("hasRole('ADMIN')")

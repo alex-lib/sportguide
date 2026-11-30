@@ -35,7 +35,7 @@ export const CatalogActions = ({ catalog, item, onDeleted }) => {
     <>
       <CardActions className="catalog-admin-actions">
         <Button to={`/${catalog}/${item.id}/edit`} size="sm" variant="tint" fullWidth>Редактировать</Button>
-        <Button onClick={() => { setError(''); setConfirming(true); }} size="sm" variant="danger">Удалить</Button>
+        <Button onClick={() => { setError(''); setConfirming(true); }} size="sm" variant="danger" fullWidth>Удалить</Button>
       </CardActions>
       <Modal open={confirming} title="Удаление" onCancel={() => { if (!deleting) setConfirming(false); }}>
         <CardText>Удалить «{item.name}»? Восстановить запись после удаления не получится.</CardText>

@@ -1,4 +1,7 @@
+import { SPORT_TYPES } from '../constants/filters.js';
+import { SportGlyph, hasSportGlyph } from './SportGlyph.jsx';
 import {
+  Volleyball, Apple, Flower2, Weight, HeartPulse, Music, Bike,
   Home,
   Calendar,
   MapPin,
@@ -49,9 +52,10 @@ import {
 /*
  * The exact Lucide semantic icon set used across the app (see design/).
  * Icons are outline, 2px stroke, currentColor, sized to the surrounding text.
- * Add a new icon here (and only from Lucide) rather than importing ad-hoc.
+ * Shared Lucide icons plus matching sport-specific outline glyphs in SportGlyph.
  */
 const ICONS = {
+  volleyball: Volleyball, apple: Apple, 'flower-2': Flower2, weight: Weight, 'heart-pulse': HeartPulse, music: Music, bike: Bike,
   home: Home,
   calendar: Calendar,
   'map-pin': MapPin,
@@ -104,6 +108,7 @@ const ICONS = {
  * `size` defaults to 1em so the icon scales with surrounding text.
  */
 const Icon = ({ name, size = '1em', strokeWidth = 2, className = '', ...rest }) => {
+  if (hasSportGlyph(name)) return <SportGlyph name={name} size={size} strokeWidth={strokeWidth} className={`ui-icon ${className}`.trim()} {...rest} />;
   const Glyph = ICONS[name];
   if (!Glyph) {
     if (import.meta.env?.DEV) console.warn(`Icon: unknown name "${name}"`);
@@ -115,6 +120,8 @@ const Icon = ({ name, size = '1em', strokeWidth = 2, className = '', ...rest }) 
 /** Map a Russian sport-type label to its Lucide icon name. */
 export const sportIconName = (sport = '') => {
   const s = sport.toLowerCase();
+  const exact = SPORT_TYPES.find(option => option.value.toLowerCase() === s || option.label.toLowerCase() === s);
+  if (exact) return exact.icon;
   if (s.includes('бег') || s.includes('легкая атлетика') || s.includes('воркаут')) return 'footprints';
   if (s.includes('футбол')) return 'goal';
   if (s.includes('баскетбол')) return 'circle-dot';

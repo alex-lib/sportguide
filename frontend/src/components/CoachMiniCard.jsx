@@ -24,7 +24,7 @@ const CoachMiniCard = ({ coach, canManage, onDeleted }) => {
       </Link>
       {coach.description && <CardText className="coach-mini-description">{coach.description}</CardText>}
       <CoachWorkPlaces coach={coach} compact />
-      <Button to={`/coaches/${coach.id}`} variant="ghost" fullWidth className="coach-mini-open" data-tour="coach-open">
+      <Button to={`/coaches/${coach.id}`} variant="warm" fullWidth className="coach-mini-open" data-tour="coach-open">
         Открыть карточку<Icon name="arrow-right" size={17} />
       </Button>
       {canManage && <CatalogActions catalog="coaches" item={coach} onDeleted={onDeleted} />}

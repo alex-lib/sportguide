@@ -37,6 +37,10 @@ public interface CoachRepository extends JpaRepository<Coach, Long> {
                       AND (CAST(:sex AS varchar) IS NULL OR c.sex = :sex)
                       AND (:age IS NULL OR c.age = :age)
                       AND (:yearsOfExperience IS NULL OR c.years_of_experience = :yearsOfExperience)
+                      AND (CAST(:ageFrom AS integer) IS NULL OR c.age >= :ageFrom)
+                      AND (CAST(:ageTo AS integer) IS NULL OR c.age <= :ageTo)
+                      AND (CAST(:experienceFrom AS integer) IS NULL OR c.years_of_experience >= :experienceFrom)
+                      AND (CAST(:experienceTo AS integer) IS NULL OR c.years_of_experience <= :experienceTo)
                       AND (CAST(:search AS varchar) IS NULL
                            OR LOWER(c.name) LIKE LOWER(CONCAT('%', :search, '%'))
                            OR LOWER(c.description) LIKE LOWER(CONCAT('%', :search, '%'))
@@ -47,5 +51,9 @@ public interface CoachRepository extends JpaRepository<Coach, Long> {
             @Param("sex") Sex sex,
             @Param("age") Integer age,
             @Param("yearsOfExperience") Integer yearsOfExperience,
-            @Param("search") String search);
+            @Param("search") String search,
+            @Param("ageFrom") Integer ageFrom,
+            @Param("ageTo") Integer ageTo,
+            @Param("experienceFrom") Integer experienceFrom,
+            @Param("experienceTo") Integer experienceTo);
 }

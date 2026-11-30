@@ -10,6 +10,7 @@
 import './ui.css';
 import './material.css';
 import 'leaflet/dist/leaflet.css';
+import './liquid-glass.css';
 
 export { default as Icon, sportIconName } from './Icon.jsx';
 export { default as Button } from './Button.jsx';

@@ -109,6 +109,17 @@ const Places = () => {
     setFilter({ district: null, subDistrict: null, outdoor: null, placeType: null });
   };
 
+  const setQuick = (placeType = null, outdoor = null) => {
+    setPage(0);
+    setFilter(prev => ({ ...prev, placeType, outdoor }));
+  };
+  const quickFilters = [
+    { label: 'Все', active: !filter.placeType && !filter.outdoor, onClick: () => setQuick() },
+    { label: 'Залы', active: filter.placeType === 'GYM' && !filter.outdoor, onClick: () => setQuick('GYM') },
+    { label: 'На улице', active: !filter.placeType && filter.outdoor === 'true', onClick: () => setQuick(null, 'true') },
+    { label: 'Бассейны', active: filter.placeType === 'SWIMMING_POOL' && !filter.outdoor, onClick: () => setQuick('SWIMMING_POOL') },
+  ];
+
   const filterConfig = [
     { type: 'chip', key: 'placeType', title: 'Тип места', options: PLACE_TYPES, value: filter.placeType },
     { type: 'chip', key: 'district', title: 'Район', options: DISTRICTS, value: filter.district },
@@ -120,7 +131,7 @@ const Places = () => {
     <>
       <PageHeader
         title="Места"
-        action={<IconButton icon="map" label="Карта" onClick={() => setMapOpen(true)} data-tour="places-map-btn" />}
+        action={<IconButton className="glass-icon" icon="map" label="Карта" onClick={() => setMapOpen(true)} data-tour="places-map-btn" />}
       />
       <Page>
         {canManage && <Button to="/places/new" fullWidth className="catalog-create">Добавить место</Button>}
@@ -129,7 +140,7 @@ const Places = () => {
           onFilterChange={handleFilterChange}
           onReset={handleResetFilters}
           searchPlaceholder="Поиск мест"
-          hideQuickChips
+          quickFilters={quickFilters}
           search={searchText}
           onSearch={(e) => { setPage(0); setSearchText(e.target.value); }}
         />
@@ -168,7 +179,12 @@ const Places = () => {
                 </div>
 
                 {(place.address || place.district) && (
-                  <MetaLine>{[place.address, place.district].filter(Boolean).join(' · ')}</MetaLine>
+                  <MetaLine>
+                    <span className="place-address">
+                      {place.address && <span>{place.address}</span>}
+                      {place.district && <span>{place.district}</span>}
+                    </span>
+                  </MetaLine>
                 )}
 
                 {place.description && <CardText className="place-summary">{place.description}</CardText>}
@@ -179,7 +195,7 @@ const Places = () => {
                     На карте
                   </Button>
                   {place.webSite && place.webSite !== '-' && (
-                    <Button href={place.webSite} target="_blank" rel="noopener noreferrer" variant="tint" size="sm" fullWidth data-tour="place-website">
+                    <Button href={place.webSite} target="_blank" rel="noopener noreferrer" variant="warm" size="sm" fullWidth data-tour="place-website">
                       Сайт
                     </Button>
                   )}
