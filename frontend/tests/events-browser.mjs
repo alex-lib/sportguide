@@ -61,7 +61,7 @@ try {
   assert.equal(await page.getByRole('link', { name: 'Редактировать событие', exact: true }).count(), 0);
   assert.equal(await cards.nth(1).getByRole('link', { name: 'Подробнее', exact: true }).count(), 0);
   await cards.nth(1).getByText('2027', { exact: true }).waitFor();
-  await cards.nth(1).getByText('Время уточняется', { exact: true }).waitFor();
+  await cards.nth(1).getByText('время уточняется', { exact: true }).waitFor();
   assert.equal(await cards.nth(2).locator('.event-card-date').innerText(), 'Дата уточняется');
   const text = first.locator('.event-card-description-text');
   assert.ok(await text.evaluate(e => e.scrollHeight > e.clientHeight));

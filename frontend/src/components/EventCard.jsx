@@ -17,7 +17,7 @@ const EventCard = ({ event, canEdit }) => {
           <dd className="event-card-when">
             <p className="event-card-date">{validDate ? <>{calendarDate} <span>{date.getFullYear()}</span></> : 'Дата уточняется'}</p>
             {weekday && <p className="event-card-weekday">{weekday}</p>}
-            <p className="event-card-time">{event.time || 'Время уточняется'}</p>
+            <p className="event-card-time">{event.time || 'время уточняется'}</p>
           </dd>
         </div>
         {(event.placeName || event.address || event.district) && <div className="event-card-fact">
