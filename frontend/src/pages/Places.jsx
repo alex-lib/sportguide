@@ -117,7 +117,6 @@ const Places = () => {
     { label: 'Все', active: !filter.placeType && !filter.outdoor, onClick: () => setQuick() },
     { label: 'Залы', active: filter.placeType === 'GYM' && !filter.outdoor, onClick: () => setQuick('GYM') },
     { label: 'На улице', active: !filter.placeType && filter.outdoor === 'true', onClick: () => setQuick(null, 'true') },
-    { label: 'Бассейны', active: filter.placeType === 'SWIMMING_POOL' && !filter.outdoor, onClick: () => setQuick('SWIMMING_POOL') },
   ];
 
   const filterConfig = [

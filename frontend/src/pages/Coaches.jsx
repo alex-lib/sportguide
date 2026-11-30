@@ -86,10 +86,8 @@ const Coaches = () => {
   const setQuick = (sportTypes = [], yearsOfExperience = {}) => setFilter(prev => ({ ...prev, sportTypes, yearsOfExperience }));
   const quickFilters = [
     { label: 'Все', active: !filter.sportTypes.length && noExperience, onClick: () => setQuick() },
-    ...[{ value: 'FITNESS', label: 'Фитнес' }, { value: 'STRETCHING', label: 'Растяжка' }].map(sport => ({
-      label: sport.label, active: filter.sportTypes.length === 1 && filter.sportTypes[0] === sport.value && noExperience,
-      onClick: () => setQuick([sport.value]),
-    })),
+    { label: 'Фитнес', active: filter.sportTypes.length === 1 && filter.sportTypes[0] === 'FITNESS' && noExperience,
+      onClick: () => setQuick(['FITNESS']) },
     { label: 'Опыт от 5 лет', active: !filter.sportTypes.length && filter.yearsOfExperience.from === 5 && filter.yearsOfExperience.to == null,
       onClick: () => setQuick([], { from: 5 }) },
   ];
