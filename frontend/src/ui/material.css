@@ -204,6 +204,7 @@
   min-height: 0;
   width: 100%;
   max-width: 560px;
+  aspect-ratio: 4 / 3;
   padding: 0;
   margin-inline: auto;
   background: #052e29;
@@ -212,9 +213,14 @@
 .hero--artwork::before { display: none; }
 
 .hero-artwork {
+  position: absolute;
   display: block;
-  width: 100%;
+  width: 108%;
+  max-width: none;
   height: auto;
+  left: 0;
+  top: 35%;
+  transform: translateY(-35%);
 }
 
 .hero--artwork .hero-copy {
@@ -229,7 +235,7 @@
 }
 
 @media (forced-colors: active) {
-  .hero--artwork { background: Canvas; padding: 24px; }
+  .hero--artwork { background: Canvas; padding: 24px; aspect-ratio: auto; }
   .hero-artwork { display: none; }
   .hero--artwork .hero-copy {
     position: relative;
