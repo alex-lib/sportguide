@@ -127,7 +127,8 @@
   letter-spacing: -0.6px;
 }
 
-.hero-title-intro {
+.hero-title-intro,
+.hero-title-accent {
   display: block;
   font-size: 20px;
   font-weight: 600;
@@ -135,11 +136,6 @@
 }
 
 .hero-title-accent {
-  display: block;
-  margin-top: 3px;
-  font-size: 46px;
-  font-weight: 800;
-  letter-spacing: -1.8px;
   color: #ffe1ba;
 }
 
@@ -156,8 +152,7 @@
 @media (max-width: 360px) {
   .hero { padding: 24px 19px; background-position: calc(100% + 70px) center; }
   .hero-copy { width: 68%; }
-  .hero-title-intro { font-size: 19px; }
-  .hero-title-accent { font-size: 42px; }
+  .hero-title-intro, .hero-title-accent { font-size: 19px; }
   .hero p { max-width: 155px; }
 }
 
@@ -165,8 +160,7 @@
   .hero { min-height: 300px; padding: 35px; background-position: right center; background-size: auto 125%; }
   .hero::before { background: linear-gradient(90deg, #052e29 0%, #052e29 49%, #052e2999 61%, transparent 78%); }
   .hero-copy { max-width: 350px; width: 45%; }
-  .hero-title-intro { font-size: 26px; }
-  .hero-title-accent { font-size: 64px; }
+  .hero-title-intro, .hero-title-accent { font-size: 26px; }
   .hero p { max-width: 300px; font-size: 16px; }
 }
 
