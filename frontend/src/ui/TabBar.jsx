@@ -15,7 +15,7 @@ const TabBar = ({ items, pathname }) => (
         <span className="ti">
           <Icon name={item.icon} size={21} />
         </span>
-        {item.label}
+        <span className="tab-label">{item.label}</span>
       </Link>
     ))}
   </nav>
