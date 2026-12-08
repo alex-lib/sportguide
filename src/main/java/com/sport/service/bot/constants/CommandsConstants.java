@@ -150,6 +150,33 @@ public final class CommandsConstants {
     public static final String PLACE_DELETED = "Удаление места завершено ✅";
 
     public static final String CREATE_EVENT = "create_event";
+    public static final String CREATE_EVENT_FROM_TEXT = "create_event_from_text";
+    public static final String CREATE_EVENT_FROM_TEXT_DESCRIPTION = "Create an event from text using AI";
+    public static final String EVENT_FROM_TEXT_START =
+            "Пришлите текст с датой, названием, описанием, местом, адресом и районом. "
+                    + "Время и ссылку добавьте, если они известны. «8 и 10 декабря» означает "
+                    + "события на 8, 9 и 10 декабря. Без даты создание невозможно. "
+                    + "Максимум 31 событие за один раз. После проверки события сохранятся, "
+                    + "а подписчики на события получат уведомления.\nДля отмены: "
+                    + CANCEL_COMMAND;
+    public static final String EVENT_FROM_TEXT_PROCESSING = "🤖 Структурирую событие. Это может занять несколько минут.";
+    public static final String EVENT_FROM_TEXT_INVALID =
+            "Не удалось получить корректное событие. Пришлите полный исправленный текст: "
+                    + "название, описание, дату, место, адрес и конкретный район. "
+                    + "Если время известно, укажите его. Максимум 31 событие за один раз. "
+                    + "События не сохранены. Для отмены: "
+                    + CANCEL_COMMAND;
+    public static final String EVENT_FROM_TEXT_DATE_REQUIRED =
+            "В тексте нет даты события. Одного расписания по часам или дням недели недостаточно."
+                    + " Укажите дату или диапазон дат, например «8 и 10 декабря 2026», и отправьте"
+                    + " текст заново.";
+    public static final String EVENT_FROM_TEXT_FAILED =
+            "Не удалось обработать событие. Попробуйте отправить текст ещё раз или используйте"
+                    + " /create_event.";
+    public static final String EVENT_FROM_TEXT_CANCELLED = "Создание события из текста отменено.";
+    public static final String EVENT_FROM_TEXT_PRIVATE_CHAT = "Создавайте событие в личном чате с ботом.";
+    public static final String EVENT_FROM_TEXT_BUSY = "Предыдущее событие ещё обрабатывается. Дождитесь результата.";
+    public static final String EVENT_FROM_TEXT_ADMIN_ONLY = "Эта команда доступна только администратору.";
     public static final String CREATE_EVENT_DESCRIPTION = "Let admin to create a new event";
     public static final Pattern DATE_PATTERN =
             Pattern.compile("^([1-9]\\d{3})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$");

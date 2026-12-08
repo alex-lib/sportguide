@@ -77,6 +77,7 @@ public final class MenuConstants {
     public static final String CREATE_COACH = "➕ Создать тренера";
     public static final String DELETE_COACH = "❌ Удалить тренера";
     public static final String CREATE_EVENT = "➕ Создать событие";
+    public static final String CREATE_EVENT_FROM_TEXT = "🤖 Событие из текста";
     public static final String DELETE_EVENT = "❌ Удалить событие";
     public static final String SEND_MESSAGE_TO_ALL_USERS = "✉\uFE0F Отправить сообщение всем пользователям";
     public static final String GET_COUNT_OF_ALL_USERS = "🔎 Получить кол-во юзеров";

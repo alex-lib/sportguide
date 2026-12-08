@@ -76,16 +76,27 @@ public class NotificationCreatorService {
     public String createEventNotification(Event event) {
         Context context = new Context();
 
-        context.setVariable("eventName", event.getName());
-        context.setVariable("eventDescription", event.getDescription());
+        context.setVariable("eventName", escapeEventText(event.getName()));
+        context.setVariable("eventDescription", escapeEventText(event.getDescription()));
         context.setVariable("eventDate", event.getDate());
         context.setVariable("eventTime", event.getTime());
         context.setVariable("eventDistrict", event.getDistrict());
-        context.setVariable("eventAddress", event.getAddress());
-        context.setVariable("eventPlaceName", event.getPlaceName());
-        context.setVariable("eventLink", event.getLink());
+        context.setVariable("eventAddress", escapeEventText(event.getAddress()));
+        context.setVariable("eventPlaceName", escapeEventText(event.getPlaceName()));
+        context.setVariable("eventLink", escapeEventText(event.getLink()));
 
         return templateEngine.process("event_notification.txt", context);
+    }
+
+    private String escapeEventText(String text) {
+        return text == null ? null : HtmlUtils.htmlEscape(text, "UTF-8");
+    }
+
+    public String createEventsFromTextResult(int created, int skipped) {
+        Context context = new Context();
+        context.setVariable("created", created);
+        context.setVariable("skipped", skipped);
+        return templateEngine.process("events_from_text_result.txt", context);
     }
 
     public String createSubscriberSentMessageToAdminNotification(String text, User user) {

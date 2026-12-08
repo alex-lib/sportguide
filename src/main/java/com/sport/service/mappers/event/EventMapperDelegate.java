@@ -23,7 +23,7 @@ public abstract class EventMapperDelegate implements EventMapper {
                 .placeName(dto.getPlaceName())
                 .link(dto.getLink())
                 .date(LocalDate.parse(dto.getDate()))
-                .time(LocalTime.parse(dto.getTime()))
+                .time(dto.getTime() == null ? null : LocalTime.parse(dto.getTime()))
                 .build();
     }
 

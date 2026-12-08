@@ -80,6 +80,47 @@ class AiProviderRouterTest {
     }
 
     @Test
+    void structuredGenerationFallsBackOnServerFailureAndRateLimit() {
+        server.expect(requestTo("https://groq.test/v1/chat/completions"))
+                .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        limited("router", null);
+        when(openAi.apply("brief")).thenReturn("42");
+        Integer result = router.generateStructured("brief", Integer::parseInt);
+        assertEquals(42, result.intValue());
+        verify(openAi).apply("brief");
+        server.verify();
+    }
+
+    @Test
+    void structuredGenerationFallsBackWhenDecoderRejectsResponse() {
+        success("groq", "groq-test-key", "openai/gpt-oss-120b");
+        success("router", "router-test-key", "openrouter/free");
+        when(openAi.apply("brief")).thenReturn("42");
+        Integer result = router.generateStructured("brief", Integer::parseInt);
+        assertEquals(42, result.intValue());
+        server.verify();
+    }
+
+    @Test
+    void structuredGenerationStopsAtFirstValidProvider() {
+        success("groq", "groq-test-key", "openai/gpt-oss-120b");
+        assertEquals("training", router.generateStructured("brief", Function.identity()));
+        verifyNoInteractions(openAi);
+        server.verify();
+    }
+
+    @Test
+    void structuredGenerationPropagatesFailureOfLastProvider() {
+        limited("groq", "60");
+        limited("router", null);
+        when(openAi.apply("brief")).thenThrow(new IllegalStateException("Unavailable"));
+        assertThrows(
+                IllegalStateException.class,
+                () -> router.generateStructured("brief", Function.identity()));
+        server.verify();
+    }
+
+    @Test
     void startsWithGroq() {
         success("groq", "groq-test-key", "openai/gpt-oss-120b");
         assertEquals("training", router.generate("brief"));

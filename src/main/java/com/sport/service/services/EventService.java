@@ -114,6 +114,24 @@ public class EventService {
     @Transactional
     public void createEvent(EventDto dto) {
         Event event = eventMapper.eventDtoToEvent(dto);
+        saveAndAnnounce(event);
+    }
+
+    @Transactional
+    public int createEventsFromText(List<EventDto> drafts) {
+        List<Event> candidates = drafts.stream().map(eventMapper::eventDtoToEvent).toList();
+        int created = 0;
+        for (Event event : candidates) {
+            if (eventRepository.existsByNameIgnoreCaseAndDateAndTimeAndPlaceNameIgnoreCase(
+                    event.getName(), event.getDate(), event.getTime(), event.getPlaceName()))
+                continue;
+            saveAndAnnounce(event);
+            created++;
+        }
+        return created;
+    }
+
+    private void saveAndAnnounce(Event event) {
         eventRepository.save(event);
         String notification = notificationCreatorService.createEventNotification(event);
         events.publishEvent(

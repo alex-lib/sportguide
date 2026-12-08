@@ -1,6 +1,7 @@
 package com.sport.service.store.commands;
 
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Component;
 
 @Component
@@ -15,7 +16,11 @@ public class CommandStateStore {
     }
 
     public void setCurrentCommand(Long userId, String command) {
-        store.put(cmdKey(userId), command, TTL_SECONDS);
+        setCurrentCommand(userId, command, TTL_SECONDS);
+    }
+
+    public void setCurrentCommand(Long userId, String command, long ttlSeconds) {
+        store.put(cmdKey(userId), command, ttlSeconds);
     }
 
     public String getCurrentCommand(Long userId) {

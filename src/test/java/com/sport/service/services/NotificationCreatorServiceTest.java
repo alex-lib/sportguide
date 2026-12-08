@@ -2,9 +2,12 @@ package com.sport.service.services;
 
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.sport.service.configurations.LocationProperties;
 import com.sport.service.entities.Coach;
+import com.sport.service.entities.Event;
 import com.sport.service.entities.JointTraining;
 import com.sport.service.entities.Place;
 
@@ -36,6 +39,20 @@ class NotificationCreatorServiceTest {
         String reason = "Уточните <место> & время\nВторая строка";
         String escapedReason = "Уточните &lt;место&gt; &amp; время\nВторая строка";
         JointTraining training = JointTraining.builder().title(title).build();
+        String eventNotification =
+                creator.createEventNotification(
+                        Event.builder()
+                                .name(title)
+                                .description(reason)
+                                .placeName(title)
+                                .address(reason)
+                                .build());
+        assertTrue(eventNotification.contains(escapedTitle));
+        assertFalse(eventNotification.contains("<b>тест</b>"));
+        assertEquals(
+                "✅ Создано событий: 3.\nПропущено уже существующих: 0.\n"
+                        + "Уведомления о новых событиях получают только подписчики на события.",
+                creator.createEventsFromTextResult(3, 0));
 
         assertAll(
                 () ->
