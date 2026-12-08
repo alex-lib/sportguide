@@ -1,8 +1,16 @@
 package com.sport.service.services;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.sport.service.configurations.MinioService;
 import com.sport.service.dto.PlaceDto;
@@ -37,7 +45,8 @@ class CatalogEditingServiceTest {
                     places,
                     mock(PlaceMapper.class),
                     storage,
-                    mock(ApplicationEventPublisher.class));
+                    mock(ApplicationEventPublisher.class),
+                    mock(NotificationCreatorService.class));
     private final CoachService coachService =
             new CoachService(
                     coaches,
@@ -45,8 +54,9 @@ class CatalogEditingServiceTest {
                     placeService,
                     mock(TrainingProgramService.class),
                     storage,
-                    new CoachMapperDelegate() {},
-                    mock(ApplicationEventPublisher.class));
+                    mock(CoachMapperDelegate.class, CALLS_REAL_METHODS),
+                    mock(ApplicationEventPublisher.class),
+                    mock(NotificationCreatorService.class));
 
     @Test
     void deletingPlaceRemovesOnlyItsCoachLinksBeforeDeletingRecordAndPhoto() {
@@ -140,7 +150,8 @@ class CatalogEditingServiceTest {
                             coach.setId(9L);
                             return coach;
                         });
-        CoachRequest request = new CoachMapperDelegate() {}.coachToRequest(coach());
+        CoachRequest request =
+                mock(CoachMapperDelegate.class, CALLS_REAL_METHODS).coachToRequest(coach());
         request.setSubscriberId(null);
         request.setSubscriberUsername("@trainer");
         assertEquals(9L, coachService.createCoach(request, null));

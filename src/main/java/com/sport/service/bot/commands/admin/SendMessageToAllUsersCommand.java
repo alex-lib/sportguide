@@ -8,19 +8,19 @@ import com.sport.service.bot.commands.interfaces.TextProcessable;
 import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.bot.constants.ErrorConstants;
 import com.sport.service.dto.MessageDto;
-import com.sport.service.entities.Subscriber;
-import com.sport.service.store.commands.CommandStateStore;
-import com.sport.service.store.commands.sessions.MessageSession;
 import com.sport.service.services.NotificationSenderService;
 import com.sport.service.services.SubscriberService;
+import com.sport.service.store.commands.CommandStateStore;
+import com.sport.service.store.commands.sessions.MessageSession;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.extensions.bots.commandbot.commands.IBotCommand;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.Message;
-import org.telegram.telegrambots.meta.api.objects.PhotoSize;
 import org.telegram.telegrambots.meta.api.objects.User;
 import org.telegram.telegrambots.meta.bots.AbsSender;
 
@@ -55,7 +55,10 @@ public class SendMessageToAllUsersCommand implements IBotCommand, TextProcessabl
         User user = message.getFrom();
         Long chatId = message.getChatId();
         Long userId = user.getId();
-        log.info("Call command send_message_to_all_users by userId={}, username={}", userId, user.getUserName());
+        log.info(
+                "Call command send_message_to_all_users by userId={}, username={}",
+                userId,
+                user.getUserName());
 
         try {
             MessageDto dto = messageSession.createSession(chatId);
@@ -76,11 +79,6 @@ public class SendMessageToAllUsersCommand implements IBotCommand, TextProcessabl
         Long userId = message.getFrom().getId();
         String text = message.getText();
 
-        List<Long> subscriberIds = subscriberService.findAll()
-                .stream()
-                .map(Subscriber::getId)
-                .toList();
-
         switch (dto.getStep()) {
             case 1 -> {
                 dto.setMessage(text);
@@ -89,8 +87,12 @@ public class SendMessageToAllUsersCommand implements IBotCommand, TextProcessabl
             }
             case 2 -> {
                 if (CommandsConstants.NO_PHOTO.equals(text)) {
-                    notificationSenderService.sendAdminToSubscriberNotification(dto.getMessage(), null, subscriberIds);
-                    log.info("Publishing EventSendMessageToAllUsers: message='{}'", dto.getMessage());
+                    List<Long> subscriberIds = subscriberService.findAllIds();
+                    notificationSenderService.sendAdminToSubscriberNotification(
+                            dto.getMessage(), null, subscriberIds);
+                    log.info(
+                            "Publishing EventSendMessageToAllUsers: message='{}'",
+                            dto.getMessage());
                     answer.setText(CommandsConstants.MESSAGE_SENT_TO_ALL_USERS);
                     messageSession.clear(chatId);
                     commandStateStore.clearCurrentCommand(userId);
@@ -138,22 +140,10 @@ public class SendMessageToAllUsersCommand implements IBotCommand, TextProcessabl
             return;
         }
 
-        List<Long> subscriberIds = subscriberService.findAll()
-                .stream()
-                .map(Subscriber::getId)
-                .toList();
-
         try {
             if (message.hasPhoto()) {
-                List<PhotoSize> photos = message.getPhoto();
-                PhotoSize bestPhoto = photos.get(photos.size() - 1);
-                String fileId = bestPhoto.getFileId();
-                log.info("Processing photo: {} sizes available, selected size: {}x{}, file size: {} bytes",
-                        photos.size(), bestPhoto.getWidth(), bestPhoto.getHeight(), bestPhoto.getFileSize());
-                byte[] photoBytes = UtilMethods.downloadPhoto(absSender, fileId, botToken);
-                log.info("Downloaded photo: {} bytes", photoBytes.length);
-
-                dto.setPhoto(photoBytes);
+                dto.setPhoto(UtilMethods.downloadPhoto(absSender, message.getPhoto(), botToken));
+                List<Long> subscriberIds = subscriberService.findAllIds();
                 notificationSenderService.sendAdminToSubscriberNotification(dto.getMessage(), dto.getPhoto(), subscriberIds);
                 messageSession.clear(chatId);
                 commandStateStore.clearCurrentCommand(userId);

@@ -6,8 +6,10 @@ import com.sport.service.entities.Subscriber;
 import com.sport.service.entities.enums.subscriber.RoleType;
 import com.sport.service.repositories.SubscriberRepository;
 import com.sport.service.utils.BeanUtils;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,35 +35,44 @@ public class SubscriberService {
         Optional<Subscriber> subscriber = subscriberRepository.findById(user.getId());
 
         if (subscriber.isPresent()) {
-            Subscriber updatedSubscriber = Subscriber.builder()
-                    .username(user.getUserName())
-                    .firstName(user.getFirstName())
-                    .lastName(user.getLastName())
-                    .build();
+            Subscriber updatedSubscriber =
+                    Subscriber.builder()
+                            .username(user.getUserName())
+                            .firstName(user.getFirstName())
+                            .lastName(user.getLastName())
+                            .build();
             updateSubscriber(updatedSubscriber, user.getId());
         }
 
         if (subscriber.isEmpty()) {
-            Subscriber transientSubscriber = Subscriber.builder()
-                    .username(user.getUserName())
-                    .id(user.getId())
-                    .firstName(user.getFirstName())
-                    .lastName(user.getLastName())
-                    .role(RoleType.SUBSCRIBER)
-                    .getEvents(true)
-                    .getWeather(true)
-                    .getPlaces(false)
-                    .getCoaches(false)
-                    .getJointTrainings(false)
-                    .build();
+            Subscriber transientSubscriber =
+                    Subscriber.builder()
+                            .username(user.getUserName())
+                            .id(user.getId())
+                            .firstName(user.getFirstName())
+                            .lastName(user.getLastName())
+                            .role(RoleType.SUBSCRIBER)
+                            .getEvents(true)
+                            .getWeather(true)
+                            .getPlaces(false)
+                            .getCoaches(false)
+                            .getJointTrainings(false)
+                            .build();
             subscriberRepository.save(transientSubscriber);
             log.info("New user is saved - {}", user.getId());
 
             sendNewUserAlert(transientSubscriber);
 
-            String greetingMessage = user.getUserName() != null ?
-                    "<i>Привет</i> @" + user.getUserName() + " \uD83D\uDC4B" + "\n" + CommandsConstants.GREETING_MESSAGE :
-                    "<i>Привет</i> \uD83D\uDC4B" + "\n" + CommandsConstants.GREETING_MESSAGE;
+            String greetingMessage =
+                    user.getUserName() != null
+                            ? "<i>Привет</i> @"
+                                    + user.getUserName()
+                                    + " \uD83D\uDC4B"
+                                    + "\n"
+                                    + CommandsConstants.GREETING_MESSAGE
+                            : "<i>Привет</i> \uD83D\uDC4B"
+                                    + "\n"
+                                    + CommandsConstants.GREETING_MESSAGE;
 
             sender.sendMessageWithoutPhoto(user.getId(), greetingMessage);
         }
@@ -84,7 +95,9 @@ public class SubscriberService {
         }
         List<Subscriber> matches = subscriberRepository.findAllByUsernameIgnoreCase(normalized);
         if (matches.size() > 1) {
-            throw new IllegalArgumentException("Этот никнейм указан у нескольких пользователей в базе. Обновите их данные через /start и повторите поиск.");
+            throw new IllegalArgumentException(
+                    "Этот никнейм указан у нескольких пользователей в базе. Обновите их данные"
+                        + " через /start и повторите поиск.");
         }
         return matches.stream().findFirst();
     }
@@ -110,6 +123,10 @@ public class SubscriberService {
 
     public List<Subscriber> findAll() {
         return subscriberRepository.findAll();
+    }
+
+    public List<Long> findAllIds() {
+        return subscriberRepository.findAllIds();
     }
 
     private void sendNewUserAlert(Subscriber subscriber) {

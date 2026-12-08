@@ -7,8 +7,10 @@ import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.bot.constants.ErrorConstants;
 import com.sport.service.services.CoachService;
 import com.sport.service.store.commands.CommandStateStore;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.extensions.bots.commandbot.commands.IBotCommand;
 import org.telegram.telegrambots.meta.api.objects.Message;
@@ -54,7 +56,7 @@ public class DeleteCoachCommand implements IBotCommand, TextProcessable {
         if (!getCommandIdentifier().equals(commandStateStore.getCurrentCommand(userId))) return;
 
         String username = message.getText().trim();
-        if ("/cancel".equals(username)) {
+        if (CommandsConstants.CANCEL_COMMAND.equals(username)) {
             commandStateStore.clearCurrentCommand(userId);
             sender.sendMessageWithoutPhoto(chatId, CommandsConstants.DELETE_COACH_CANCELLED);
             return;

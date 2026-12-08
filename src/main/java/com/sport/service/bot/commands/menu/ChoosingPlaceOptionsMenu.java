@@ -5,6 +5,7 @@ import com.sport.service.bot.constants.KeyboardConstants;
 import com.sport.service.entities.enums.common.District;
 import com.sport.service.entities.enums.place.PlaceType;
 import com.sport.service.entities.enums.place.SubDistrict;
+
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
@@ -124,8 +125,8 @@ public abstract class ChoosingPlaceOptionsMenu {
         String command = answer.getText();
         answer.setText(KeyboardConstants.CHOOSE_OUTSIDE_OR_INSIDE);
         List<List<InlineKeyboardButton>> keyboard = new ArrayList<>(List.of(
-                createButton(KeyboardConstants.OUTSIDE, KeyboardConstants.TRUE),
-                createButton(KeyboardConstants.INSIDE, KeyboardConstants.FALSE)));
+                createButton(KeyboardConstants.OUTSIDE, CommandsConstants.CALLBACK_TRUE),
+                createButton(KeyboardConstants.INSIDE, CommandsConstants.CALLBACK_FALSE)));
         return InlineKeyboardMarkup.builder().keyboard(addExtraButtonsIntoOutdoorKeyboard(keyboard, command)).build();
     }
 

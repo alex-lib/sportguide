@@ -1,5 +1,15 @@
 package com.sport.service.bot.commands.admin;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
 import com.sport.service.aop.aspects.AdminOnlyAspect;
 import com.sport.service.bot.SportGuideBot;
 import com.sport.service.bot.TelegramMessageSender;
@@ -10,9 +20,11 @@ import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.bot.constants.MenuConstants;
 import com.sport.service.services.CoachService;
 import com.sport.service.services.JointTrainingService;
+import com.sport.service.services.NotificationCreatorService;
 import com.sport.service.services.SubscriberService;
 import com.sport.service.store.commands.CommandStateStore;
 import com.sport.service.store.commands.sessions.JointTrainingRejectingSession;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
@@ -27,16 +39,6 @@ import org.telegram.telegrambots.meta.api.objects.User;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
 
 import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.never;
 
 class DeleteCoachCommandTest {
     private static final long USER_ID = 10L;
@@ -55,20 +57,41 @@ class DeleteCoachCommandTest {
     void menuButtonStartsDeletion() {
         SendMessage menu = new SendMessage();
         new AdminMenu(menu).getAdminMenu();
-        assertTrue(((ReplyKeyboardMarkup) menu.getReplyMarkup()).getKeyboard().stream()
-                .flatMap(List::stream).anyMatch(button -> MenuConstants.DELETE_COACH.equals(button.getText())));
+        assertTrue(
+                ((ReplyKeyboardMarkup) menu.getReplyMarkup())
+                        .getKeyboard().stream()
+                                .flatMap(List::stream)
+                                .anyMatch(
+                                        button ->
+                                                MenuConstants.DELETE_COACH.equals(
+                                                        button.getText())));
         SendMessage subscriberMenu = new SendMessage();
         new SubscriberMenu(subscriberMenu).getSubscriberMenu();
-        assertFalse(((ReplyKeyboardMarkup) subscriberMenu.getReplyMarkup()).getKeyboard().stream()
-                .flatMap(List::stream).anyMatch(button -> MenuConstants.DELETE_COACH.equals(button.getText())));
-        SportGuideBot bot = new SportGuideBot("test", "test", List.of(command), state,
-                mock(JointTrainingService.class), mock(JointTrainingRejectingSession.class), sender);
+        assertFalse(
+                ((ReplyKeyboardMarkup) subscriberMenu.getReplyMarkup())
+                        .getKeyboard().stream()
+                                .flatMap(List::stream)
+                                .anyMatch(
+                                        button ->
+                                                MenuConstants.DELETE_COACH.equals(
+                                                        button.getText())));
+        SportGuideBot bot =
+                new SportGuideBot(
+                        "test",
+                        "test",
+                        List.of(command),
+                        state,
+                        mock(JointTrainingService.class),
+                        mock(JointTrainingRejectingSession.class),
+                        sender,
+                        mock(NotificationCreatorService.class));
         ReflectionTestUtils.setField(bot, "secondAdminId", "10");
         Update update = new Update();
         update.setMessage(message(MenuConstants.DELETE_COACH));
         bot.onUpdateReceived(update);
         verify(state).setCurrentCommand(USER_ID, CommandsConstants.DELETE_COACH);
-        verify(sender).sendMessageWithoutPhoto(CHAT_ID, CommandsConstants.DELETING_COACH_INSTRUCTION);
+        verify(sender)
+                .sendMessageWithoutPhoto(CHAT_ID, CommandsConstants.DELETING_COACH_INSTRUCTION);
         verifyNoInteractions(coaches);
     }
 
@@ -86,13 +109,14 @@ class DeleteCoachCommandTest {
         command.processTextInput(null, message("@unknown_coach"));
         verify(coaches).deleteCoachByUsername("@unknown_coach");
         verify(state, never()).clearCurrentCommand(USER_ID);
-        verify(sender).sendMessageWithoutPhoto(CHAT_ID, CommandsConstants.COACH_NOT_FOUND_FOR_DELETION);
+        verify(sender)
+                .sendMessageWithoutPhoto(CHAT_ID, CommandsConstants.COACH_NOT_FOUND_FOR_DELETION);
         verify(sender, never()).sendMessageWithoutPhoto(CHAT_ID, CommandsConstants.COACH_DELETED);
     }
 
     @Test
     void cancellationDoesNotDeleteAnything() {
-        command.processTextInput(null, message("/cancel"));
+        command.processTextInput(null, message(CommandsConstants.CANCEL_COMMAND));
         verifyNoInteractions(coaches);
         verify(state).clearCurrentCommand(USER_ID);
         verify(sender).sendMessageWithoutPhoto(CHAT_ID, CommandsConstants.DELETE_COACH_CANCELLED);
@@ -107,7 +131,9 @@ class DeleteCoachCommandTest {
 
     @Test
     void failedDeletionDoesNotReportSuccess() {
-        doThrow(new IllegalStateException("Deletion failed")).when(coaches).deleteCoachByUsername("@coach_name");
+        doThrow(new IllegalStateException("Deletion failed"))
+                .when(coaches)
+                .deleteCoachByUsername("@coach_name");
         command.processTextInput(null, message("@coach_name"));
         verify(state, never()).clearCurrentCommand(USER_ID);
         verify(sender, never()).sendMessageWithoutPhoto(CHAT_ID, CommandsConstants.COACH_DELETED);
@@ -116,7 +142,9 @@ class DeleteCoachCommandTest {
     @Test
     void invalidUsernameAllowsRetry() {
         when(coaches.deleteCoachByUsername("@@coach"))
-                .thenThrow(new IllegalArgumentException("Введите Telegram-никнейм в формате @username."));
+                .thenThrow(
+                        new IllegalArgumentException(
+                                "Введите Telegram-никнейм в формате @username."));
         command.processTextInput(null, message("@@coach"));
         verify(state).setCurrentCommand(USER_ID, CommandsConstants.DELETE_COACH);
         verify(state, never()).clearCurrentCommand(USER_ID);
@@ -129,10 +157,15 @@ class DeleteCoachCommandTest {
         AspectJProxyFactory factory = new AspectJProxyFactory(command);
         factory.addAspect(new AdminOnlyAspect(subscribers));
         Object proxy = factory.getProxy();
-        assertThrows(SecurityException.class, () -> ((IBotCommand) proxy)
-                .processMessage(null, message(MenuConstants.DELETE_COACH), new String[0]));
-        assertThrows(SecurityException.class, () -> ((TextProcessable) proxy)
-                .processTextInput(null, message("@coach_name")));
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        ((IBotCommand) proxy)
+                                .processMessage(
+                                        null, message(MenuConstants.DELETE_COACH), new String[0]));
+        assertThrows(
+                SecurityException.class,
+                () -> ((TextProcessable) proxy).processTextInput(null, message("@coach_name")));
         verifyNoInteractions(coaches);
     }
 

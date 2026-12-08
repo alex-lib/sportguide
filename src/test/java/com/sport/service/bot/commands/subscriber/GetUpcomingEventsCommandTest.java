@@ -1,6 +1,12 @@
 package com.sport.service.bot.commands.subscriber;
 
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
 import com.sport.service.bot.TelegramMessageSender;
 import com.sport.service.bot.constants.CommandsConstants;

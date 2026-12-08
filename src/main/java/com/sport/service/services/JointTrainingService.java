@@ -1,7 +1,9 @@
 package com.sport.service.services;
 
-import com.sport.service.constants.Constants;
+import static com.sport.service.entities.enums.jointtraining.ApprovalStatus.PENDING;
+
 import com.sport.service.bot.TelegramMessageSender;
+import com.sport.service.constants.Constants;
 import com.sport.service.entities.JointTraining;
 import com.sport.service.entities.Subscriber;
 import com.sport.service.entities.enums.common.District;
@@ -11,16 +13,17 @@ import com.sport.service.entities.enums.subscriber.RoleType;
 import com.sport.service.exceptions.NotFoundException;
 import com.sport.service.mappers.jointtraining.JointTrainingMapper;
 import com.sport.service.repositories.JointTrainingRepository;
+import com.sport.service.store.notifications.Notification;
 import com.sport.service.utils.BeanUtils;
 import com.sport.service.web.models.joint_training.CreateJointTrainingRequest;
 import com.sport.service.web.models.joint_training.ListJointTrainingResponse;
-import com.sport.service.store.notifications.Notification;
-import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.web.util.HtmlUtils;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.scheduling.annotation.Scheduled;
+
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,8 +38,6 @@ import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
-
-import static com.sport.service.entities.enums.jointtraining.ApprovalStatus.PENDING;
 
 @Service
 @RequiredArgsConstructor
@@ -53,8 +54,11 @@ public class JointTrainingService {
     private String secondAdminId;
 
     public ListJointTrainingResponse findAllJointTrainings(String districtStr, String dateStr, List<String> sportTypeRequest, String search) {
-        log.info("findAll JointTrainings | district={}, date={}, sportTypes={}",
-                districtStr, dateStr, sportTypeRequest);
+        log.info(
+                "findAll JointTrainings | district={}, date={}, sportTypes={}",
+                districtStr,
+                dateStr,
+                sportTypeRequest);
         District district;
         if (districtStr == null || districtStr.isEmpty() || districtStr.equals("ALL_DISTRICTS")) {
             district = null;
@@ -64,14 +68,18 @@ public class JointTrainingService {
         LocalDate date = dateStr != null && !dateStr.isEmpty() ? LocalDate.parse(dateStr) : null;
         List<SportType> sportTypes = null;
         if (sportTypeRequest != null && !sportTypeRequest.isEmpty()) {
-            sportTypes = sportTypeRequest.stream()
-                    .map(SportType::valueOf)
-                    .collect(Collectors.toList());
+            sportTypes = sportTypeRequest.stream().map(SportType::valueOf).collect(Collectors.toList());
         }
 
         var result = jointTrainingRepository.findWithFilters(district, date, sportTypes, search);
-        log.info("findAll JointTrainings | resolved district={}, date={}, sportTypes={}, search={} | found={} trainings",
-                district, date, sportTypes, search, result.size());
+        log.info(
+                "findAll JointTrainings | resolved district={}, date={}, sportTypes={}, search={} |"
+                    + " found={} trainings",
+                district,
+                date,
+                sportTypes,
+                search,
+                result.size());
         return jointTrainingMapper.jointTrainingListToListJointTrainingResponse(result);
     }
 
@@ -92,8 +100,10 @@ public class JointTrainingService {
     public void updateJointTrainingById(CreateJointTrainingRequest request, Long id, Long userId) {
         Subscriber subscriber = subscriberService.findById(userId);
 
-        JointTraining jointTraining = jointTrainingRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("JointTraining with id " + id + " not found"));
+        JointTraining jointTraining =
+                jointTrainingRepository
+                        .findById(id)
+                        .orElseThrow(() -> new NotFoundException("JointTraining with id " + id + " not found"));
 
         if (!jointTraining.getSubscriber().getId().equals(userId)
                 && subscriber.getRole() != RoleType.ADMIN) {
@@ -116,7 +126,8 @@ public class JointTrainingService {
         Subscriber subscriber = subscriberService.findById(userId);
 
         JointTraining jointTraining =
-                jointTrainingRepository.findById(id)
+                jointTrainingRepository
+                        .findById(id)
                         .orElseThrow(() -> new NotFoundException("JointTraining with id " + id + " not found"));
 
         if (!jointTraining.getSubscriber().getId().equals(userId)
@@ -129,31 +140,29 @@ public class JointTrainingService {
 
     @Transactional
     public void approveJointTraining(Long id) {
-        JointTraining jt = jointTrainingRepository.findById(id)
-                .orElseThrow();
+        JointTraining jt = jointTrainingRepository.findById(id).orElseThrow();
 
-        if (jt.getApprovalStatus() != ApprovalStatus.PENDING)
-            return;
+        if (jt.getApprovalStatus() != ApprovalStatus.PENDING) return;
 
         boolean firstPublication = jt.getApprovedAt() == null;
         jt.setApprovalStatus(ApprovalStatus.APPROVED);
         jt.setApprovedAt(LocalDateTime.now());
         jointTrainingRepository.save(jt);
         if (firstPublication) {
-            events.publishEvent(Notification.builder().type(Notification.NotificationType.JOINT_TRAINING)
-                    .message("🤝 Новая совместная тренировка: <b>" + HtmlUtils.htmlEscape(jt.getTitle())
-                            + "</b>\nПосмотрите подробности в разделе «Тренировки» приложения.").build());
+            events.publishEvent(
+                    Notification.builder()
+                            .type(Notification.NotificationType.JOINT_TRAINING)
+                            .message(notificationCreatorService.createNewJointTrainingNotification(jt))
+                            .build());
         }
         notifyUserApproved(jt);
     }
 
     @Transactional
     public void rejectJointTraining(Long id, String reason) {
-        JointTraining jt = jointTrainingRepository.findById(id)
-                .orElseThrow();
+        JointTraining jt = jointTrainingRepository.findById(id).orElseThrow();
 
-        if (jt.getApprovalStatus() != ApprovalStatus.PENDING)
-            return;
+        if (jt.getApprovalStatus() != ApprovalStatus.PENDING) return;
 
         jt.setApprovalStatus(ApprovalStatus.REJECTED);
         jt.setRejectionReason(reason);
@@ -172,15 +181,18 @@ public class JointTrainingService {
         String requestToApprove = notificationCreatorService.createRequestToApproveJointTraining(jointTraining);
         InlineKeyboardMarkup markup = createKeyboardToChooseApprovingOptions(jointTraining.getId());
 
-        SendMessage sendMessage = SendMessage.builder()
-                .chatId(secondAdminId)
-                .text(requestToApprove)
-                .replyMarkup(markup)
-                .build();
+        SendMessage sendMessage =
+                SendMessage.builder()
+                        .chatId(secondAdminId)
+                        .text(requestToApprove)
+                        .replyMarkup(markup)
+                        .build();
 
         sender.sendMessageWithoutPhoto(sendMessage);
-        sender.sendMessageWithoutPhoto(jointTraining.getSubscriber().getId(),
-                "Ваш запрос на создание/обновление совместной тренировки отправлен на проверку админу");
+        sender.sendMessageWithoutPhoto(
+                jointTraining.getSubscriber().getId(),
+                "Ваш запрос на создание/обновление совместной тренировки отправлен на проверку"
+                    + " админу");
     }
 
     private InlineKeyboardMarkup createKeyboardToChooseApprovingOptions(Long jointTrainingId) {
@@ -200,15 +212,12 @@ public class JointTrainingService {
     private void notifyUserApproved(JointTraining jt) {
         sender.sendMessageWithoutPhoto(
                 jt.getSubscriber().getId(),
-                "🎉 Ваша тренировка одобрена!\n" +
-                        "Название: " + jt.getTitle()
-        );
+                notificationCreatorService.createJointTrainingApprovedNotification(jt));
     }
 
     private void notifyUserRejected(JointTraining jt, String reason) {
         sender.sendMessageWithoutPhoto(
                 jt.getSubscriber().getId(),
-                "❌ Ваша тренировка отклонена\nПричина: " + reason
-        );
+                notificationCreatorService.createJointTrainingRejectedNotification(reason));
     }
 }

@@ -4,7 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
 import com.sport.service.constants.Constants;
 import com.sport.service.store.notifications.NotificationListener;
-import lombok.RequiredArgsConstructor;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
@@ -15,9 +15,7 @@ import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
 @Configuration
-@RequiredArgsConstructor
 public class RedisNotificationConfiguration {
-    private final NotificationListener listener;
 
     @Bean(name = "notificationRedisTemplate")
     public RedisTemplate<String, Object> notificationRedisTemplate(RedisConnectionFactory connectionFactory) {
@@ -31,8 +29,7 @@ public class RedisNotificationConfiguration {
                         .allowIfSubType("java.util.")
                         .allowIfSubType("java.time.")
                         .build(),
-                ObjectMapper.DefaultTyping.NON_FINAL
-        );
+                ObjectMapper.DefaultTyping.NON_FINAL);
         Jackson2JsonRedisSerializer<Object> valueSerializer = new Jackson2JsonRedisSerializer<>(mapper, Object.class);
         template.setKeySerializer(keySerializer);
         template.setHashKeySerializer(keySerializer);
@@ -43,7 +40,7 @@ public class RedisNotificationConfiguration {
     }
 
     @Bean
-    public RedisMessageListenerContainer container(RedisConnectionFactory connectionFactory) {
+    public RedisMessageListenerContainer container(RedisConnectionFactory connectionFactory, NotificationListener listener) {
         RedisMessageListenerContainer container = new RedisMessageListenerContainer();
         container.setConnectionFactory(connectionFactory);
         container.addMessageListener(listener, weatherTopic());

@@ -24,7 +24,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.util.HtmlUtils;
 
 import java.util.List;
 import java.util.Locale;
@@ -33,7 +32,6 @@ import java.util.Locale;
 @Service
 @Slf4j
 public class PlaceService {
-    // Keep the namespace in the existing cache so allEntries eviction still covers every view.
     private static final String CACHE_KEY =
             "'v2:' + #root.methodName + ':' + "
                 + "T(org.springframework.cache.interceptor.SimpleKeyGenerator).generateKey(#root.args)";
@@ -41,6 +39,7 @@ public class PlaceService {
     private final PlaceMapper placeMapper;
     private final MinioService minioService;
     private final ApplicationEventPublisher events;
+    private final NotificationCreatorService notificationCreatorService;
 
     @Transactional
     @CacheEvict(value = "places", allEntries = true)
@@ -60,11 +59,7 @@ public class PlaceService {
         events.publishEvent(
                 Notification.builder()
                         .type(Notification.NotificationType.PLACE)
-                        .message(
-                                "📍 Новое место: <b>"
-                                        + HtmlUtils.htmlEscape(place.getName())
-                                        + "</b>\n"
-                                        + "Посмотрите подробности в разделе «Места» приложения.")
+                        .message(notificationCreatorService.createNewPlaceNotification(place))
                         .build());
         return place.getId();
     }
@@ -103,7 +98,6 @@ public class PlaceService {
     @CacheEvict(value = "places", allEntries = true)
     public void deleteById(Long id) {
         Place place = requirePlace(id);
-        // The owning side must release join-table references before deleting the place.
         for (var coach : place.getCoaches()) {
             coach.getWorkPlaces().removeIf(workPlace -> id.equals(workPlace.getId()));
         }

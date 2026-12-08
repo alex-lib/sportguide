@@ -1,7 +1,10 @@
 package com.sport.service.services;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
 
 import com.sport.service.configurations.MinioService;
 import com.sport.service.entities.Coach;
@@ -29,7 +32,8 @@ class CoachProfileServiceTest {
                     mock(TrainingProgramService.class),
                     mock(MinioService.class),
                     mapper,
-                    mock(ApplicationEventPublisher.class));
+                    mock(ApplicationEventPublisher.class),
+                    mock(NotificationCreatorService.class));
 
     @Test
     void subscriberCannotReadHiddenExpiredOrMissingProfiles() {

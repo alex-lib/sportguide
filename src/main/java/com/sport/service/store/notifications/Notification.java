@@ -1,10 +1,10 @@
 package com.sport.service.store.notifications;
 
-import lombok.Getter;
-import lombok.Setter;
-import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.io.Serializable;
 import java.util.UUID;
@@ -20,6 +20,7 @@ public class Notification implements Serializable {
     private NotificationType type;
     private String message;
     private byte[] photo;
+    private Long createdAtEpochMillis;
 
     public enum NotificationType {
         EVENT,

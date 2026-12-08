@@ -29,8 +29,6 @@ public final class KeyboardConstants {
     public static final String OUTSIDE = "Улица \uD83C\uDFDD";
     public static final String INSIDE = "Помещение \uD83C\uDFDB";
     public static final String OUTSIDE_AND_INSIDE = "Оба варианта \uD83C\uDFDD➕\uD83C\uDFDB";
-    public static final String TRUE = "true";
-    public static final String FALSE = "false";
     public static final String NULL = "null";
     public static final String CHOOSE_TYPE_OF_PLACE_AGAIN = "ВЫБРАТЬ ТИП МЕСТА ЗАНОВО \uD83D\uDD19";
 

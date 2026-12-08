@@ -1,38 +1,55 @@
 package com.sport.service.store.notifications;
 
 import com.sport.service.constants.Constants;
-import lombok.RequiredArgsConstructor;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
-@RequiredArgsConstructor
 public class NotificationPublisher {
-    @Qualifier("notificationRedisTemplate")
+    public static final Duration LIFETIME = Duration.ofHours(5);
     private final RedisTemplate<String, Object> notificationRedisTemplate;
+
+    public NotificationPublisher(
+            @Qualifier("notificationRedisTemplate")
+                    RedisTemplate<String, Object> notificationRedisTemplate) {
+        this.notificationRedisTemplate = notificationRedisTemplate;
+    }
 
     public void publish(Notification notification) {
         String topic = getTopic(notification.getType());
+        if (notification.getId() == null) notification.setId(UUID.randomUUID());
         String key = buildKey(notification);
-        notificationRedisTemplate.opsForValue().set(key, notification);
-        notificationRedisTemplate.expire(key, Duration.ofHours(24));
+        if (notification.getCreatedAtEpochMillis() == null) {
+            notification.setCreatedAtEpochMillis(System.currentTimeMillis());
+        }
+        Duration remaining =
+                Duration.ofMillis(
+                        notification.getCreatedAtEpochMillis()
+                                + LIFETIME.toMillis()
+                                - System.currentTimeMillis());
+        if (remaining.isZero() || remaining.isNegative()) return;
+        // An existing queued copy keeps its original expiry when a producer retries publication.
+        notificationRedisTemplate.opsForValue().setIfAbsent(key, notification, remaining);
         notificationRedisTemplate.convertAndSend(topic, notification.getUserId());
     }
 
     public void publishToUsers(List<Long> userIds, Notification template) {
         for (Long userId : userIds) {
-            Notification userNotification = Notification.builder()
-                    .id(UUID.randomUUID())
-                    .userId(userId)
-                    .type(template.getType())
-                    .message(template.getMessage())
-                    .photo(template.getPhoto())
-                    .build();
+            Notification userNotification =
+                    Notification.builder()
+                            .id(UUID.randomUUID())
+                            .userId(userId)
+                            .type(template.getType())
+                            .message(template.getMessage())
+                            .photo(template.getPhoto())
+                            .build();
             publish(userNotification);
         }
     }
@@ -53,9 +70,8 @@ public class NotificationPublisher {
     private String buildKey(Notification notification) {
         return String.format(
                 Constants.KEY_OF_CHANNEL_NAME + "%s:%d:%s",
-                notification.getType().name().toLowerCase(),
+                notification.getType().name().toLowerCase(Locale.ROOT),
                 notification.getUserId(),
-                notification.getId()
-        );
+                notification.getId());
     }
 }

@@ -1,13 +1,17 @@
 package com.sport.service.services;
 
 import com.sport.service.dto.WeatherDataAtSpecificHourDto;
+import com.sport.service.entities.Coach;
 import com.sport.service.entities.Event;
 import com.sport.service.entities.JointTraining;
 import com.sport.service.entities.Place;
 import com.sport.service.entities.Subscriber;
 import com.sport.service.entities.TodayWeather;
+
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 import org.telegram.telegrambots.meta.api.objects.User;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
@@ -31,12 +35,19 @@ public class NotificationCreatorService {
 
         List<WeatherDataAtSpecificHourDto> weatherHourlyInfo = new ArrayList<>();
         for (int i = 9; i <= 21; i = i + 3) {
-            WeatherDataAtSpecificHourDto weatherDataAtSpecificHourDto = WeatherDataAtSpecificHourDto.builder()
-                    .time(i + ":00")
-                    .description(weather.getHourlyForecast().get(i).getDescription())
-                    .temperature(String.format("%.1f", weather.getHourlyForecast().get(i).getTemperature()))
-                    .precipitationProbability(weather.getHourlyForecast().get(i).getPrecipitationProbability())
-                    .build();
+            WeatherDataAtSpecificHourDto weatherDataAtSpecificHourDto =
+                    WeatherDataAtSpecificHourDto.builder()
+                            .time(i + ":00")
+                            .description(weather.getHourlyForecast().get(i).getDescription())
+                            .temperature(
+                                    String.format(
+                                            "%.1f",
+                                            weather.getHourlyForecast().get(i).getTemperature()))
+                            .precipitationProbability(
+                                    weather.getHourlyForecast()
+                                            .get(i)
+                                            .getPrecipitationProbability())
+                            .build();
             weatherHourlyInfo.add(weatherDataAtSpecificHourDto);
         }
 
@@ -86,6 +97,49 @@ public class NotificationCreatorService {
 
         context.setVariable("jointTraining", jointTraining);
         return templateEngine.process("request_to_approve_joint_training.txt", context);
+    }
+
+    public String createNewPlaceNotification(Place place) {
+        Context context = new Context();
+        context.setVariable("placeName", HtmlUtils.htmlEscape(place.getName()));
+        return templateEngine.process("new_place_notification.txt", context);
+    }
+
+    public String createNewCoachNotification(Coach coach) {
+        Context context = new Context();
+        context.setVariable("coachName", HtmlUtils.htmlEscape(coach.getName()));
+        return templateEngine.process("new_coach_notification.txt", context);
+    }
+
+    public String createNewJointTrainingNotification(JointTraining jointTraining) {
+        Context context = new Context();
+        context.setVariable("title", HtmlUtils.htmlEscape(jointTraining.getTitle()));
+        return templateEngine.process("new_joint_training_notification.txt", context);
+    }
+
+    public String createJointTrainingRejectionPrompt(Long jointTrainingId) {
+        Context context = new Context();
+        context.setVariable("jointTrainingId", jointTrainingId);
+        return templateEngine.process("joint_training_rejection_prompt.txt", context);
+    }
+
+    public String createJointTrainingRejectionConfirmation(Long jointTrainingId, String reason) {
+        Context context = new Context();
+        context.setVariable("jointTrainingId", jointTrainingId);
+        context.setVariable("reason", HtmlUtils.htmlEscape(reason));
+        return templateEngine.process("joint_training_rejection_confirmation.txt", context);
+    }
+
+    public String createJointTrainingApprovedNotification(JointTraining jointTraining) {
+        Context context = new Context();
+        context.setVariable("title", HtmlUtils.htmlEscape(jointTraining.getTitle()));
+        return templateEngine.process("joint_training_approved_notification.txt", context);
+    }
+
+    public String createJointTrainingRejectedNotification(String reason) {
+        Context context = new Context();
+        context.setVariable("reason", HtmlUtils.htmlEscape(reason));
+        return templateEngine.process("joint_training_rejected_notification.txt", context);
     }
 
     public String createNewUserAlert(Subscriber subscriber) {

@@ -1,38 +1,53 @@
 package com.sport.service.store.notifications;
 
 import com.sport.service.constants.Constants;
-import lombok.RequiredArgsConstructor;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ScanOptions;
+import org.springframework.scheduling.TaskScheduler;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
-import java.util.Set;
+import java.time.Instant;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
 public class NotificationSendingRecovery {
-    @Qualifier("notificationRedisTemplate")
     private final RedisTemplate<String, Object> notificationRedisTemplate;
+    private final NotificationListener listener;
+    private final TaskScheduler scheduler;
+
+    public NotificationSendingRecovery(
+            @Qualifier("notificationRedisTemplate")
+                    RedisTemplate<String, Object> notificationRedisTemplate,
+            NotificationListener listener,
+            @Qualifier("notificationRetryScheduler") TaskScheduler scheduler) {
+        this.notificationRedisTemplate = notificationRedisTemplate;
+        this.listener = listener;
+        this.scheduler = scheduler;
+    }
 
     @EventListener(ApplicationReadyEvent.class)
+    public void recoverAfterStartup() {
+        scheduler.schedule(this::continueToSendInterruptedNotifications, Instant.now());
+    }
+
+    @Scheduled(fixedDelay = 30_000, initialDelay = 30_000, scheduler = "notificationRetryScheduler")
     public void continueToSendInterruptedNotifications() {
-        Set<String> keys = notificationRedisTemplate.keys(Constants.KEY_OF_CHANNEL_NAME + "*:*:*");
-
-        if (keys == null || keys.isEmpty()) {
-            return;
-        }
-
-        log.info("There are {} notifications to resend", keys.size());
-        for (String key : keys) {
-            String[] parts = key.split(":");
-            String type = parts[1];
-            Long userId = Long.parseLong(parts[2]);
-            String topic = Constants.KEY_OF_CHANNEL_NAME + type;
-            notificationRedisTemplate.convertAndSend(topic, userId);
+        try (var keys =
+                notificationRedisTemplate.scan(
+                        ScanOptions.scanOptions()
+                                .match(Constants.KEY_OF_CHANNEL_NAME + "*:*:*")
+                                .count(100)
+                                .build())) {
+            keys.forEachRemaining(listener::deliver);
+        } catch (RuntimeException e) {
+            log.error("Notification recovery failed; next scheduled pass will retry", e);
         }
     }
 }
