@@ -2,13 +2,14 @@ package com.sport.service.bot;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
-import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
+import org.telegram.telegrambots.meta.exceptions.TelegramApiRequestException;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -24,16 +25,59 @@ public class TelegramMessageSender {
         return context.getBean(SportGuideBot.class);
     }
 
+    public NotificationSendResult sendNotification(Long userId, String message, byte[] photo) {
+        try {
+            if (photo == null) {
+                getBot().execute(
+                                SendMessage.builder()
+                                        .chatId(userId)
+                                        .text(message)
+                                        .parseMode("HTML")
+                                        .build());
+            } else {
+                try (InputStream stream = new ByteArrayInputStream(photo)) {
+                    SendPhoto request = new SendPhoto();
+                    request.setChatId(userId);
+                    request.setCaption(message);
+                    request.setParseMode("HTML");
+                    request.setPhoto(new InputFile(stream, "notification.jpg"));
+                    getBot().execute(request);
+                }
+            }
+            return NotificationSendResult.sent();
+        } catch (TelegramApiRequestException e) {
+            Integer code = e.getErrorCode();
+            log.warn("Telegram rejected notification for user {}, code {}", userId, code);
+            if (Integer.valueOf(429).equals(code)) {
+                Integer retryAfter =
+                        e.getParameters() == null ? null : e.getParameters().getRetryAfter();
+                return NotificationSendResult.rateLimited(retryAfter == null ? 60 : retryAfter);
+            }
+            if (Integer.valueOf(400).equals(code)
+                    || Integer.valueOf(403).equals(code)
+                    || Integer.valueOf(404).equals(code)) {
+                return NotificationSendResult.permanentFailure();
+            }
+            return NotificationSendResult.retry();
+        } catch (TelegramApiException | IOException e) {
+            log.warn(
+                    "Temporary notification delivery failure for user {}: {}",
+                    userId,
+                    e.getClass().getSimpleName());
+            return NotificationSendResult.retry();
+        }
+    }
+
     public void sendMessageWithoutPhoto(Long userId, String message) {
-        SendMessage sendMessage = SendMessage.builder()
-                .chatId(userId)
-                .text(message)
-                .parseMode("HTML")
-                .build();
+        SendMessage sendMessage =
+                SendMessage.builder().chatId(userId).text(message).parseMode("HTML").build();
         try {
             getBot().execute(sendMessage);
         } catch (TelegramApiException e) {
-            log.error("Failed to send message without photo: {} to subscriber with id: {}", message, userId);
+            log.error(
+                    "Failed to send message without photo: {} to subscriber with id: {}",
+                    message,
+                    userId);
         }
     }
 
@@ -42,7 +86,10 @@ public class TelegramMessageSender {
             sendMessage.setParseMode("HTML");
             getBot().execute(sendMessage);
         } catch (TelegramApiException e) {
-            log.error("Failed to send message without photo: {} to subscriber with id: {}", sendMessage.getText(), sendMessage.getChatId());
+            log.error(
+                    "Failed to send message without photo: {} to subscriber with id: {}",
+                    sendMessage.getText(),
+                    sendMessage.getChatId());
         }
     }
 
@@ -59,7 +106,10 @@ public class TelegramMessageSender {
         try {
             getBot().execute(photoMessage);
         } catch (TelegramApiException e) {
-            log.error("Failed to send message with photo: {} to subscriber with id: {}", message, userId);
+            log.error(
+                    "Failed to send message with photo: {} to subscriber with id: {}",
+                    message,
+                    userId);
         }
     }
 }

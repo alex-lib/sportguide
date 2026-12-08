@@ -1,5 +1,6 @@
 package com.sport.service.mappers.coach;
 
+import com.sport.service.dto.CoachDto;
 import com.sport.service.entities.Coach;
 import com.sport.service.entities.Place;
 import com.sport.service.entities.Subscriber;
@@ -23,6 +24,8 @@ public interface CoachMapper {
             Subscriber subscriber,
             List<TrainingProgram> trainingPrograms,
             List<Place> workPlaces);
+
+    Coach coachDtoToCoach(CoachDto dto);
 
     CoachRequest coachToRequest(Coach coach);
 

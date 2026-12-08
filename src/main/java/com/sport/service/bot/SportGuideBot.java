@@ -5,10 +5,13 @@ import com.sport.service.bot.commands.interfaces.PhotoProcessable;
 import com.sport.service.bot.commands.interfaces.TextProcessable;
 import com.sport.service.bot.constants.KeyboardConstants;
 import com.sport.service.mappers.ButtonToCommandMapper;
+import com.sport.service.services.JointTrainingService;
+import com.sport.service.services.NotificationCreatorService;
 import com.sport.service.store.commands.CommandStateStore;
 import com.sport.service.store.commands.sessions.JointTrainingRejectingSession;
-import com.sport.service.services.JointTrainingService;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.extensions.bots.commandbot.TelegramLongPollingCommandBot;
@@ -39,6 +42,7 @@ public class SportGuideBot extends TelegramLongPollingCommandBot {
     private final JointTrainingService jointTrainingService;
     private final JointTrainingRejectingSession jointTrainingRejectingSession;
     private final TelegramMessageSender sender;
+    private final NotificationCreatorService notificationCreatorService;
 
     @Value("${telegram.mainAdminId}")
     private String adminId;
@@ -47,11 +51,12 @@ public class SportGuideBot extends TelegramLongPollingCommandBot {
     private String secondAdminId;
 
     private final ScheduledExecutorService messageDeletionScheduler =
-            Executors.newSingleThreadScheduledExecutor(runnable -> {
-                Thread thread = new Thread(runnable, "message-deletion-scheduler");
-                thread.setDaemon(true);
-                return thread;
-            });
+            Executors.newSingleThreadScheduledExecutor(
+                    runnable -> {
+                        Thread thread = new Thread(runnable, "message-deletion-scheduler");
+                        thread.setDaemon(true);
+                        return thread;
+                    });
 
     public SportGuideBot(
             @Value("${telegram.bot.token}") String botToken,
@@ -60,13 +65,15 @@ public class SportGuideBot extends TelegramLongPollingCommandBot {
             CommandStateStore commandStateStore,
             JointTrainingService jointTrainingService,
             JointTrainingRejectingSession jointTrainingRejectingSession,
-            TelegramMessageSender sender) {
+            TelegramMessageSender sender,
+            NotificationCreatorService notificationCreatorService) {
         super(botToken);
         this.botUsername = botUsername;
         this.commandStateStore = commandStateStore;
         this.jointTrainingService = jointTrainingService;
         this.jointTrainingRejectingSession = jointTrainingRejectingSession;
         this.sender = sender;
+        this.notificationCreatorService = notificationCreatorService;
         commandList.forEach(this::registerCommand);
     }
 
@@ -95,16 +102,14 @@ public class SportGuideBot extends TelegramLongPollingCommandBot {
             if (data.startsWith("APPROVE_JT:")) {
                 Long id = Long.valueOf(data.replace("APPROVE_JT:", ""));
                 jointTrainingService.approveJointTraining(id);
-                sender.sendMessageWithoutPhoto(Long.valueOf(secondAdminId),"✔️ Одобрено");
+                sender.sendMessageWithoutPhoto(Long.valueOf(secondAdminId), "✔️ Одобрено");
                 return;
             }
 
             if (data.startsWith("REJECT_JT:")) {
                 Long jtId = Long.valueOf(data.replace("REJECT_JT:", ""));
                 jointTrainingRejectingSession.start(userId, jtId);
-                sender.sendMessageWithoutPhoto(userId,
-                        "❌ Вы собираетесь отклонить тренировку #" + jtId +
-                                "\nВведите причину отказа текстом:");
+                sender.sendMessageWithoutPhoto(userId, notificationCreatorService.createJointTrainingRejectionPrompt(jtId));
                 return;
             }
 
@@ -129,8 +134,10 @@ public class SportGuideBot extends TelegramLongPollingCommandBot {
                 var session = jointTrainingRejectingSession.get(Long.valueOf(secondAdminId));
                 Long jtId = session.getJointTrainingId();
                 jointTrainingService.rejectJointTraining(jtId, text);
-                sender.sendMessageWithoutPhoto(Long.valueOf(secondAdminId),
-                        "❌ Заявка #" + jtId + " отклонена.\nПричина отправлена пользователю:\n" + text);
+                sender.sendMessageWithoutPhoto(
+                        Long.valueOf(secondAdminId),
+                        notificationCreatorService.createJointTrainingRejectionConfirmation(
+                                jtId, text));
                 jointTrainingRejectingSession.clear(Long.valueOf(secondAdminId));
                 return;
             }
@@ -165,11 +172,16 @@ public class SportGuideBot extends TelegramLongPollingCommandBot {
 
     private void deleteMenuAndMessage(Message message) {
         try {
-            InlineKeyboardMarkup loadingKeyboard = InlineKeyboardMarkup.builder()
-                    .keyboard(List.of(List.of(InlineKeyboardButton.builder()
-                                    .text(KeyboardConstants.DELETING_MENU)
-                                    .callbackData("IGNORE")
-                            .build()))).build();
+            InlineKeyboardMarkup loadingKeyboard =
+                    InlineKeyboardMarkup.builder()
+                            .keyboard(
+                                    List.of(
+                                            List.of(
+                                                    InlineKeyboardButton.builder()
+                                                            .text(KeyboardConstants.DELETING_MENU)
+                                                            .callbackData("IGNORE")
+                                                            .build())))
+                            .build();
 
             EditMessageReplyMarkup loadingMarkup = new EditMessageReplyMarkup();
             loadingMarkup.setChatId(message.getChatId());
@@ -177,17 +189,24 @@ public class SportGuideBot extends TelegramLongPollingCommandBot {
             loadingMarkup.setReplyMarkup(loadingKeyboard);
             execute(loadingMarkup);
 
-            messageDeletionScheduler.schedule(() -> {
-                try {
-                    DeleteMessage deleteMessage = new DeleteMessage();
-                    deleteMessage.setChatId(message.getChatId());
-                    deleteMessage.setMessageId(message.getMessageId());
-                    execute(deleteMessage);
-                } catch (TelegramApiException e) {
-                    log.error("The message @{}@ hasn't been deleted from chat with id - {}: {}",
-                            message.getText(), message.getChatId(), e.getMessage());
-                }
-            }, 30, TimeUnit.SECONDS);
+            messageDeletionScheduler.schedule(
+                    () -> {
+                        try {
+                            DeleteMessage deleteMessage = new DeleteMessage();
+                            deleteMessage.setChatId(message.getChatId());
+                            deleteMessage.setMessageId(message.getMessageId());
+                            execute(deleteMessage);
+                        } catch (TelegramApiException e) {
+                            log.error(
+                                    "The message @{}@ hasn't been deleted from chat with id - {}:"
+                                        + " {}",
+                                    message.getText(),
+                                    message.getChatId(),
+                                    e.getMessage());
+                        }
+                    },
+                    30,
+                    TimeUnit.SECONDS);
         } catch (TelegramApiException e) {
             log.error("Error occurred while deleting the message", e);
         }

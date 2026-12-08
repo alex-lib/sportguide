@@ -1,9 +1,19 @@
 package com.sport.service.services;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 
+import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.configurations.MinioService;
 import com.sport.service.entities.Place;
 import com.sport.service.entities.enums.common.District;
@@ -29,7 +39,8 @@ class PlacePaginationTest {
                     repository,
                     mapper,
                     mock(MinioService.class),
-                    mock(ApplicationEventPublisher.class));
+                    mock(ApplicationEventPublisher.class),
+                    mock(NotificationCreatorService.class));
 
     @Test
     void paginatedRequestLimitsDatabaseQueryAndPreservesFiltersAndTotals() {
@@ -45,7 +56,14 @@ class PlacePaginationTest {
         when(mapper.listPlaceToListPlaceResponse(content))
                 .thenReturn(new ListPlaceResponse(List.of()));
         var result =
-                service.findPage("CENTRALNYY", "ALL_SUBDISTRICTS", "false", "GYM", " ЗАЛ ", 2, 20);
+                service.findPage(
+                        "CENTRALNYY",
+                        "ALL_SUBDISTRICTS",
+                        CommandsConstants.CALLBACK_FALSE,
+                        "GYM",
+                        " ЗАЛ ",
+                        2,
+                        20);
         var paging = ArgumentCaptor.forClass(Pageable.class);
         verify(repository)
                 .findWithFilters(

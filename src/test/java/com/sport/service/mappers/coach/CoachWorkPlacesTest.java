@@ -1,7 +1,18 @@
 package com.sport.service.mappers.coach;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertAll;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import com.sport.service.configurations.MinioService;
+import com.sport.service.dto.CoachDto;
 import com.sport.service.entities.Coach;
 import com.sport.service.entities.Place;
 import com.sport.service.entities.Subscriber;
@@ -10,20 +21,101 @@ import com.sport.service.entities.enums.common.District;
 import com.sport.service.entities.enums.common.SportType;
 import com.sport.service.entities.enums.place.PlaceType;
 import com.sport.service.mappers.place.PlaceMapper;
+import com.sport.service.repositories.CoachRepository;
+import com.sport.service.services.CoachService;
+import com.sport.service.services.NotificationCreatorService;
+import com.sport.service.services.PlaceService;
+import com.sport.service.services.SubscriberService;
+import com.sport.service.services.TrainingProgramService;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.test.context.junit.jupiter.SpringJUnitConfig;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
 
 @SpringJUnitConfig(CoachWorkPlacesTest.Config.class)
 class CoachWorkPlacesTest {
     @Autowired CoachMapper mapper;
+
+    @Test
+    void botDtoCreatesCompleteCoachWithoutWebRequest() {
+        CoachDto dto = new CoachDto();
+        dto.setSubscriberId(99L);
+        dto.setName("Тренер");
+        dto.setSportTypes(List.of(SportType.FITNESS, SportType.POLE_DANCE));
+        dto.setDescription("Описание");
+        dto.setAge(28);
+        dto.setSex(Sex.FEMALE);
+        dto.setYearsOfExperience(7);
+        dto.setEducation("Образование");
+        dto.setPhoneNumber("+79991234567");
+        dto.setWorkPlacesNames(List.of("Зал"));
+        dto.setMonthsForSubscriptionToBeCoach((short) 120);
+        dto.setShowInWeb(true);
+        Subscriber subscriber = Subscriber.builder().id(99L).build();
+        Place place = Place.builder().id(7L).name("Зал").build();
+        CoachRepository repository = mock(CoachRepository.class);
+        SubscriberService subscribers = mock(SubscriberService.class);
+        PlaceService places = mock(PlaceService.class);
+        MinioService minio = mock(MinioService.class);
+        when(subscribers.findById(99L)).thenReturn(subscriber);
+        when(places.findByName("Зал")).thenReturn(place);
+        when(repository.save(any(Coach.class)))
+                .thenAnswer(
+                        call -> {
+                            Coach coach = call.getArgument(0);
+                            coach.setId(42L);
+                            return coach;
+                        });
+        when(minio.getFileUrl("coaches/42/photo.jpg")).thenReturn("storage/coaches/42/photo.jpg");
+        CoachService service =
+                new CoachService(
+                        repository,
+                        subscribers,
+                        places,
+                        mock(TrainingProgramService.class),
+                        minio,
+                        mapper,
+                        mock(ApplicationEventPublisher.class),
+                        mock(NotificationCreatorService.class));
+        byte[] photo = {1, 2, 3};
+        LocalDate today = LocalDate.now();
+        service.createCoachFromBot(dto, photo);
+        var capture = org.mockito.ArgumentCaptor.forClass(Coach.class);
+        verify(repository, times(2)).save(capture.capture());
+        Coach saved = capture.getValue();
+        assertAll(
+                () -> assertEquals(dto.getName(), saved.getName()),
+                () -> assertEquals(dto.getSportTypes(), saved.getSportTypes()),
+                () -> assertEquals(dto.getDescription(), saved.getDescription()),
+                () -> assertEquals(dto.getAge(), saved.getAge()),
+                () -> assertEquals(dto.getSex(), saved.getSex()),
+                () -> assertEquals(dto.getYearsOfExperience(), saved.getYearsOfExperience()),
+                () -> assertEquals(dto.getEducation(), saved.getEducation()),
+                () -> assertEquals(dto.getPhoneNumber(), saved.getPhoneNumber()),
+                () ->
+                        assertEquals(
+                                dto.getMonthsForSubscriptionToBeCoach(),
+                                saved.getMonthsForSubscriptionToBeCoach()),
+                () -> assertEquals(dto.getShowInWeb(), saved.getShowInWeb()),
+                () -> assertSame(subscriber, saved.getSubscriber()),
+                () -> assertEquals(List.of(place), saved.getWorkPlaces()),
+                () -> assertTrue(saved.getTrainingPrograms().isEmpty()),
+                () -> assertEquals(today, saved.getCreatedAt()),
+                () ->
+                        assertEquals(
+                                today.plusMonths(120),
+                                saved.getExpiredDateForSubscriptionToBeCoach()),
+                () -> assertEquals("storage/coaches/42/photo.jpg", saved.getPhotoUrl()));
+        verify(minio).uploadFileBytes("coaches/42/photo.jpg", photo, "image/jpeg");
+    }
 
     @Test
     void editingPreservesMultipleSpecialtiesAndFullProfileText() {

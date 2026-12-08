@@ -2,6 +2,7 @@ package com.sport.service.services;
 
 import com.sport.service.configurations.MinioService;
 import com.sport.service.constants.Constants;
+import com.sport.service.dto.CoachDto;
 import com.sport.service.entities.Coach;
 import com.sport.service.entities.Place;
 import com.sport.service.entities.Subscriber;
@@ -25,7 +26,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.util.HtmlUtils;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -43,6 +43,7 @@ public class CoachService {
     private final MinioService minioService;
     private final CoachMapper coachMapper;
     private final ApplicationEventPublisher events;
+    private final NotificationCreatorService notificationCreatorService;
 
     @Transactional(readOnly = true)
     public ListCoachResponse findAllCoaches(
@@ -146,8 +147,21 @@ public class CoachService {
     }
 
     @Transactional
-    public void createCoachFromBot(CoachRequest request, byte[] photo) {
-        Coach coach = saveNewCoach(request);
+    public void createCoachFromBot(CoachDto dto, byte[] photo) {
+        Subscriber subscriber = subscriberService.findById(dto.getSubscriberId());
+        if (subscriber == null) {
+            throw new IllegalArgumentException("Пользователь тренера не найден");
+        }
+        List<Place> workPlaces = resolveWorkPlaces(dto.getWorkPlacesNames());
+        Coach coach = coachMapper.coachDtoToCoach(dto);
+        coach.setSubscriber(subscriber);
+        coach.setWorkPlaces(workPlaces);
+        coach.setTrainingPrograms(new ArrayList<>());
+        LocalDate today = LocalDate.now();
+        coach.setCreatedAt(today);
+        coach.setExpiredDateForSubscriptionToBeCoach(
+                today.plusMonths(dto.getMonthsForSubscriptionToBeCoach()));
+        coach = saveAndAnnounce(coach);
         String objectName = "coaches/" + coach.getId() + "/photo.jpg";
         minioService.uploadFileBytes(objectName, photo, "image/jpeg");
         coach.setPhotoUrl(minioService.getFileUrl(objectName));
@@ -188,31 +202,33 @@ public class CoachService {
             }
         }
 
-        List<Place> workPlaces = new ArrayList<>();
-        for (String workPlaceName :
-                request.getWorkPlacesNames() == null
-                        ? List.<String>of()
-                        : request.getWorkPlacesNames()) {
-            Place place = placeService.findByName(workPlaceName);
-            if (place == null)
-                throw new IllegalArgumentException("Место не найдено: " + workPlaceName);
-            workPlaces.add(place);
-        }
+        List<Place> workPlaces = resolveWorkPlaces(request.getWorkPlacesNames());
 
         Coach coach =
                 coachMapper.coachRequestToCoach(
                         request, null, subscriber, trainingPrograms, workPlaces);
+        return saveAndAnnounce(coach);
+    }
+
+    private List<Place> resolveWorkPlaces(List<String> names) {
+        List<Place> workPlaces = new ArrayList<>();
+        for (String name : names == null ? List.<String>of() : names) {
+            Place place = placeService.findByName(name);
+            if (place == null) throw new IllegalArgumentException("Место не найдено: " + name);
+            workPlaces.add(place);
+        }
+        return workPlaces;
+    }
+
+    private Coach saveAndAnnounce(Coach coach) {
         Coach saved = coachRepository.save(coach);
-        for (TrainingProgram program : trainingPrograms) program.getCreators().add(saved);
+        for (TrainingProgram program : coach.getTrainingPrograms())
+            program.getCreators().add(saved);
         if (Boolean.TRUE.equals(saved.getShowInWeb())) {
             events.publishEvent(
                     Notification.builder()
                             .type(Notification.NotificationType.COACH)
-                            .message(
-                                    "🏅 Новый тренер: <b>"
-                                            + HtmlUtils.htmlEscape(saved.getName())
-                                            + "</b>\n"
-                                            + "Посмотрите анкету в разделе «Тренеры» приложения.")
+                            .message(notificationCreatorService.createNewCoachNotification(saved))
                             .build());
         }
         return saved;
@@ -290,16 +306,7 @@ public class CoachService {
             }
         }
 
-        List<Place> workPlaces = new ArrayList<>();
-        for (String workPlaceName :
-                request.getWorkPlacesNames() == null
-                        ? List.<String>of()
-                        : request.getWorkPlacesNames()) {
-            Place place = placeService.findByName(workPlaceName);
-            if (place == null)
-                throw new IllegalArgumentException("Место не найдено: " + workPlaceName);
-            workPlaces.add(place);
-        }
+        List<Place> workPlaces = resolveWorkPlaces(request.getWorkPlacesNames());
 
         String photoUrl = coach.getPhotoUrl();
         if (photo != null && !photo.isEmpty()) {
@@ -323,7 +330,6 @@ public class CoachService {
             updatedCoach.setExpiredDateForSubscriptionToBeCoach(
                     coach.getExpiredDateForSubscriptionToBeCoach());
         }
-        // TrainingProgram owns the relationship; update both sides, including removals.
         for (TrainingProgram program : coach.getTrainingPrograms()) {
             if (!trainingPrograms.contains(program))
                 program.getCreators().removeIf(creator -> id.equals(creator.getId()));

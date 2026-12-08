@@ -45,7 +45,6 @@ public class AppCommand implements IBotCommand {
         answer.setChatId(message.getChatId());
         answer.setText("🚀 Приложение Sportguide");
 
-        // Inline Web App buttons provide the initData required for authentication.
         InlineKeyboardButton webAppButton = InlineKeyboardButton.builder()
                 .text("🚀 Sportguide")
                 .webApp(new WebAppInfo(webappUrl))

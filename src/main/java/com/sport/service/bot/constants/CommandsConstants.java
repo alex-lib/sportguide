@@ -3,6 +3,13 @@ package com.sport.service.bot.constants;
 import java.util.regex.Pattern;
 
 public final class CommandsConstants {
+    public static final String CALLBACK_MALE = "MALE";
+    public static final String CALLBACK_FEMALE = "FEMALE";
+    public static final String CALLBACK_TRUE = "true";
+    public static final String CALLBACK_FALSE = "false";
+    public static final String CALLBACK_DONE = "DONE";
+    public static final String CANCEL_COMMAND = "/cancel";
+
     public static final String CREATING_TYPE = "creating";
     public static final String GETTING_TYPE = "getting";
 
@@ -30,7 +37,7 @@ public final class CommandsConstants {
     public static final String GET_NOTIFICATIONS_DESCRIPTION = "Enable all notification categories";
     public static final String GET_NOTIFICATIONS_START_TEXT =
             """
-🔔 <b>Все уведомления включены!</b> 🔔 
+🔔 <b>Все уведомления включены!</b> 🔔
 
 ⚙️ Получение отдельных видов уведомлений можно настроить в приложении: /app → «Настройки» → «Уведомления в Telegram».
 """;
@@ -72,7 +79,7 @@ public final class CommandsConstants {
             "\uD83D\uDD8A Введите сайт (или '-' если его нет):";
     public static final String ENTER_PLACE_COORDINATES =
             "\uD83D\uDCCD Введите координаты места, например их можно взять из Google maps (пример"
-                + " данных: 51.672628201614216, 39.261582161907924 или '-' если их нет):";
+                    + " данных: 51.672628201614216, 39.261582161907924 или '-' если их нет):";
     public static final String SEND_PLACE_PHOTO = "\uD83D\uDDBC Отправьте фото:";
     public static final String SEND_PLACE_PHOTO_2 = "\uD83D\uDDBC Пожалуйста, отправьте фото:";
     public static final String PLACE_CREATED = "Место создано ✅";
@@ -81,16 +88,54 @@ public final class CommandsConstants {
     public static final String CREATE_COACH_DESCRIPTION = "Let admin create a new coach";
     public static final String COACH_CREATED = "Тренер добавлен ✅";
     public static final String CREATE_COACH_CANCELLED = "Добавление тренера отменено ❌";
+    public static final String ENTER_COACH_NAME = "Введите имя и фамилию тренера:";
+    public static final String ENTER_COACH_SPORTS = "Выберите виды спорта (можно несколько), затем нажмите «Готово»:";
+    public static final String ENTER_COACH_DESCRIPTION = "Введите описание тренера:";
+    public static final String ENTER_COACH_AGE = "Введите возраст тренера (от 18 лет):";
+    public static final String ENTER_COACH_SEX = "Выберите пол тренера:";
+    public static final String ENTER_COACH_EXPERIENCE = "Введите стаж работы тренером в полных годах:";
+    public static final String ENTER_COACH_EDUCATION = "Введите образование тренера:";
+    public static final String ENTER_COACH_PHONE = "Введите телефон в формате +79991234567 или '-' без телефона:";
+    public static final String ENTER_COACH_WORK_PLACES = "Введите точные названия мест работы, каждое с новой строки, или '-' без мест работы:";
+    public static final String ENTER_COACH_MONTHS = "Введите срок размещения в месяцах (целое положительное число):";
+    public static final String ENTER_COACH_VISIBILITY = "Показывать тренера на сайте?";
+    public static final String ENTER_COACH_PHOTO = "Отправьте фото тренера. После загрузки анкета будет сохранена:";
+    public static final String COACH_SPORT_REQUIRED = "Выберите хотя бы один вид спорта.";
+    public static final String COACH_SAVE_RETRY = "Не удалось сохранить тренера. Отправьте фото ещё раз или отмените добавление: /cancel.";
+    public static final String CREATE_COACH_CANCEL_HINT = "\n\nДля отмены: /cancel";
+    public static final String COACH_SPORT_SELECTED_MARK = "✅ ";
+    public static final String COACH_DONE_BUTTON = "Готово";
+    public static final String COACH_MALE_BUTTON = "Мужчина";
+    public static final String COACH_FEMALE_BUTTON = "Женщина";
+    public static final String COACH_SHOW_BUTTON = "Да";
+    public static final String COACH_HIDE_BUTTON = "Нет";
+    public static final String ENTER_COACH_SUBSCRIBER =
+            "Введите Telegram-никнейм тренера, например @username. Можно без @."
+                    + " Тренер должен сначала нажать /start в этом боте; его Telegram"
+                    + " ID будет определён автоматически.";
+    public static final String COACH_SUBSCRIBER_NOT_FOUND =
+            "Пользователь с таким никнеймом не найден в"
+                    + " базе бота. Проверьте @username и"
+                    + " попросите тренера нажать /start в"
+                    + " этом боте, затем введите никнейм"
+                    + " ещё раз.";
+    public static final String PHONE_INVALID = "Введите телефон в формате +79991234567 или '-' без телефона.";
+    public static final String COACH_WORK_PLACE_NOT_FOUND =
+            "Одно из мест не найдено. Проверьте точные названия или отправьте '-'"
+                    + " без мест работы.";
+    public static final String COACH_EMPTY_PHOTO = "Empty photo";
+    public static final String COACH_REQUIRED_FIELD = "Это поле обязательно для заполнения.";
+    public static final String COACH_NUMBER_OUT_OF_RANGE = "Введите целое число от %s до %s.";
 
     public static final String DELETE_COACH = "delete_coach";
     public static final String DELETE_COACH_DESCRIPTION = "Let admin delete a coach";
     public static final String DELETING_COACH_INSTRUCTION =
             "Введите Telegram-никнейм тренера, которого хотите удалить, например @username. Можно"
-                + " без @.\n\n"
-                + "Для отмены: /cancel";
+                    + " без @.\n\n"
+                    + "Для отмены: /cancel";
     public static final String COACH_NOT_FOUND_FOR_DELETION =
             "Тренер с таким никнеймом не найден. Проверьте @username и повторите ввод или /cancel"
-                + " для отмены.";
+                    + " для отмены.";
     public static final String DELETE_COACH_CANCELLED = "Удаление тренера отменено ❌";
     public static final String COACH_DELETED = "Тренер удалён ✅";
 
@@ -110,18 +155,14 @@ public final class CommandsConstants {
     public static final String ENTER_EVENT_ADDRESS = "\uD83D\uDD8A Введите адрес:";
     public static final String EVENT_NAME_IS_EXISTED =
             "\uD83D\uDD8A Такое наименовение события уже существует.\n"
-                + "Введите другое наименование события:";
+                    + " Введите другое наименование события:";
     public static final String ENTER_EVENT_DESCRIPTION = "\uD83D\uDD8A Введите описание:";
-    public static final String ENTER_EVENT_LINK =
-            "\uD83D\uDD8A Введите ссылку на событие (или '-' если нет):";
-    public static final String ENTER_EVENT_PLACE =
-            "\uD83D\uDD8A Введите имя места где будет организовано событие:";
+    public static final String ENTER_EVENT_LINK = "\uD83D\uDD8A Введите ссылку на событие (или '-' если нет):";
+    public static final String ENTER_EVENT_PLACE = "\uD83D\uDD8A Введите имя места где будет организовано событие:";
     public static final String ENTER_EVENT_DATE = "\uD83D\uDD8A Введите дату в формате YYYY-MM-DD:";
-    public static final String EVENT_DATE_IS_INVALID =
-            "Неверный формат даты.\nВведите дату в формате YYYY-MM-DD:";
+    public static final String EVENT_DATE_IS_INVALID = "Неверный формат даты.\nВведите дату в формате YYYY-MM-DD:";
     public static final String ENTER_EVENT_TIME = "\uD83D\uDD8A Введите время в формате HH:mm:";
-    public static final String EVENT_TIME_IS_INVALID =
-            "Неверный формат времени.\nВведите время в формате HH:mm:";
+    public static final String EVENT_TIME_IS_INVALID = "Неверный формат времени.\nВведите время в формате HH:mm:";
     public static final String DATA_IS_RECEIVED = "Все данные получены.\nСоздаю событие ⏳";
     public static final String EVENT_CREATED = "Событие создано ✅";
 
@@ -133,17 +174,12 @@ public final class CommandsConstants {
     public static final String EVENT_DELETED = "Удаление события завершено ✅";
 
     public static final String SEND_MESSAGE_TO_ALL_USERS = "send_message_to_all_users";
-    public static final String SEND_MESSAGE_TO_ALL_USERS_DESCRIPTION =
-            "Let admin send message to all users";
-    public static final String ENTER_TEXT_TO_SEND_TO_ALL_USERS =
-            "📩 Напишите, что вы хотите отправить подписчикам:";
-    public static final String SEND_PHOTO_TO_SEND_TO_ALL_USERS =
-            "\uD83D\uDDBC Отправьте фото или картинку (или - если картинки/фото нет):";
-    public static final String SEND_PHOTO_TO_SEND_TO_ALL_USERS_2 =
-            "\uD83D\uDDBC Пожалуйста, отправьте фото (или - если картинки/фото нет):";
+    public static final String SEND_MESSAGE_TO_ALL_USERS_DESCRIPTION = "Let admin send message to all users";
+    public static final String ENTER_TEXT_TO_SEND_TO_ALL_USERS = "📩 Напишите, что вы хотите отправить подписчикам:";
+    public static final String SEND_PHOTO_TO_SEND_TO_ALL_USERS = "\uD83D\uDDBC Отправьте фото или картинку (или - если картинки/фото нет):";
+    public static final String SEND_PHOTO_TO_SEND_TO_ALL_USERS_2 = "\uD83D\uDDBC Пожалуйста, отправьте фото (или - если картинки/фото нет):";
     public static final String NO_PHOTO = "-";
-    public static final String MESSAGE_SENT_TO_ALL_USERS =
-            "Сообщение отправлено всем пользователям ✅";
+    public static final String MESSAGE_SENT_TO_ALL_USERS = "Сообщение отправлено всем пользователям ✅";
     public static final String MESSAGE_SENT = "Сообщение отправлено всем пользователям ✅";
 
     public static final String GET_USERS_COUNT = "get_users_count";
@@ -151,14 +187,11 @@ public final class CommandsConstants {
     public static final String GET_USERS_COUNT_TEXT = "\uD83E\uDDEE Количество юзеров: ";
 
     public static final String GET_SUBSCRIPTIONS_COUNT = "get_subscriptions_count";
-    public static final String GET_SUBSCRIPTIONS_COUNT_DESCRIPTION =
-            "Let admin to get count of subscriptions to get notifications";
-    public static final String GET_SUBSCRIPTIONS_COUNT_TEXT =
-            "\uD83E\uDDEE Количество подписок на получение событий: ";
+    public static final String GET_SUBSCRIPTIONS_COUNT_DESCRIPTION = "Let admin to get count of subscriptions to get notifications";
+    public static final String GET_SUBSCRIPTIONS_COUNT_TEXT = "\uD83E\uDDEE Количество подписок на получение событий: ";
 
     public static final String CREATE_TRAINING_PROGRAM = "create_training_program";
-    public static final String CREATE_TRAINING_PROGRAM_DESCRIPTION =
-            "Let users to create training program by ai agent";
+    public static final String CREATE_TRAINING_PROGRAM_DESCRIPTION = "Let users to create training program by ai agent";
     public static final String CREATE_TRAINING_PROGRAM_START_TEXT =
             """
 \s
@@ -171,11 +204,9 @@ public final class CommandsConstants {
 Для отмены нажмите /cancel
 Одна генерация в 24 часа. Для администратора ограничений нет.
 \s""";
-    public static final String CREATE_TRAINING_PROGRAM_CANCEL = "/cancel";
-    public static final String CREATE_TRAINING_PROGRAM_CANCEL_TEXT =
-            "Создание тренировки отменено ❌";
-    public static final String CREATE_TRAINING_PROGRAM_CREATING_TEXT =
-            "Создаю программу тренировки... Это может занять до 30 секунд 🔄";
+    public static final String CREATE_TRAINING_PROGRAM_CANCEL = CANCEL_COMMAND;
+    public static final String CREATE_TRAINING_PROGRAM_CANCEL_TEXT = "Создание тренировки отменено ❌";
+    public static final String CREATE_TRAINING_PROGRAM_CREATING_TEXT = "Создаю программу тренировки... Это может занять до 30 секунд 🔄";
     public static final String CREATE_TRAINING_PROGRAM_ERROR =
             """
             \s

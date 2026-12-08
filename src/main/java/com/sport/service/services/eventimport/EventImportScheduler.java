@@ -1,5 +1,6 @@
 package com.sport.service.services.eventimport;
 
+import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.constants.Constants;
 import com.sport.service.entities.EventImportRecord;
 import com.sport.service.repositories.EventImportRepository;
@@ -24,7 +25,9 @@ import java.util.UUID;
 
 @Service
 @Slf4j
-@ConditionalOnProperty(name = "app.event-import.enabled", havingValue = "true")
+@ConditionalOnProperty(
+        name = "app.event-import.enabled",
+        havingValue = CommandsConstants.CALLBACK_TRUE)
 public class EventImportScheduler {
     private final EventSourceClient client;
     private final KassirEventParser kassir;

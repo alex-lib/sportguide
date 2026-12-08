@@ -1,8 +1,11 @@
 package com.sport.service.services;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.Mockito.*;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.configurations.MinioService;
 import com.sport.service.entities.enums.coach.Sex;
 import com.sport.service.entities.enums.common.SportType;
@@ -24,12 +27,22 @@ class CoachFilterRangeTest {
                     mock(TrainingProgramService.class),
                     mock(MinioService.class),
                     mock(CoachMapper.class),
-                    mock(ApplicationEventPublisher.class));
+                    mock(ApplicationEventPublisher.class),
+                    mock(NotificationCreatorService.class));
 
     @Test
     void rangesReachDatabaseTogetherWithOtherFilters() {
         service.findAllCoaches(
-                List.of("FITNESS"), null, "FEMALE", null, "имя", false, 25, 40, 0, 10);
+                List.of("FITNESS"),
+                null,
+                CommandsConstants.CALLBACK_FEMALE,
+                null,
+                "имя",
+                false,
+                25,
+                40,
+                0,
+                10);
         verify(repository)
                 .findWithFilters(
                         List.of(SportType.FITNESS), Sex.FEMALE, null, null, "имя", 25, 40, 0, 10);
@@ -66,7 +79,7 @@ class CoachFilterRangeTest {
 
     @Test
     void existingExactFiltersRemainCompatible() {
-        service.findAllCoaches(null, 33, "MALE", 8, null);
+        service.findAllCoaches(null, 33, CommandsConstants.CALLBACK_MALE, 8, null);
         verify(repository).findWithFilters(null, Sex.MALE, 33, 8, null, null, null, null, null);
     }
 }
