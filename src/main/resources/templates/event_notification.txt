@@ -1,10 +1,10 @@
-<i>[[${eventName}]]</i>
+<i>[(${eventName})]</i>
 
-📝 <b>Описание:</b> [[${eventDescription}]]
+📝 <b>Описание:</b> [(${eventDescription})]
 📅 <b>Дата:</b> [[${eventDate}]]
 ⌚️ <b>Время:</b> [[${eventTime != null ? eventTime : 'Время уточняется'}]]
 🗺 <b>Район:</b> [[${eventDistrict}]]
-📮 <b>Адрес:</b> [[${eventAddress}]]
-📍 <b>Место:</b> [[${eventPlaceName}]][# th:if="${eventLink != null and eventLink != '-'}"]
-🔗 <b>Ссылка:</b> [[${eventLink}]][/]
+📮 <b>Адрес:</b> [(${eventAddress})]
+📍 <b>Место:</b> [(${eventPlaceName})][# th:if="${eventLink != null and eventLink != '-'}"]
+🔗 <b>Ссылка:</b> [(${eventLink})][/]
 <i>#событие</i>

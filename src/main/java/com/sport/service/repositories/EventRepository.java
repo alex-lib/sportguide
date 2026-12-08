@@ -19,6 +19,9 @@ public interface EventRepository extends JpaRepository<Event, Long> {
 
     boolean existsByName(String name);
 
+    boolean existsByNameIgnoreCaseAndDateAndTimeAndPlaceNameIgnoreCase(
+            String name, LocalDate date, LocalTime time, String placeName);
+
     List<Event> findAllByName(String name);
 
     @Query(

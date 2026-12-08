@@ -40,6 +40,9 @@ public class AdminMenu {
         row6.add(MenuConstants.CREATE_COACH);
         row6.add(MenuConstants.DELETE_COACH);
 
+        KeyboardRow row7 = new KeyboardRow();
+        row7.add(MenuConstants.CREATE_EVENT_FROM_TEXT);
+
         List<KeyboardRow> keyboard = new ArrayList<>();
         keyboard.add(row1);
         keyboard.add(row2);
@@ -47,6 +50,7 @@ public class AdminMenu {
         keyboard.add(row6);
         keyboard.add(row4);
         keyboard.add(row5);
+        keyboard.add(row7);
 
         ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
         keyboardMarkup.setResizeKeyboard(true);

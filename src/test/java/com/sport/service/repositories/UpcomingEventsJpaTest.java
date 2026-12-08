@@ -1,14 +1,25 @@
 package com.sport.service.repositories;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import com.sport.service.configurations.LocationProperties;
+import com.sport.service.dto.EventDto;
 import com.sport.service.entities.Event;
+import com.sport.service.entities.enums.common.District;
+import com.sport.service.mappers.event.EventMapperDelegate;
+import com.sport.service.services.EventService;
+import com.sport.service.services.NotificationCreatorService;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.repository.support.JpaRepositoryFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -20,6 +31,7 @@ import org.springframework.orm.jpa.persistenceunit.PersistenceManagedTypes;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -134,5 +146,62 @@ class UpcomingEventsJpaTest {
 
     private Event event(String name, LocalDate date, LocalTime time) {
         return Event.builder().name(name).date(date).time(time).build();
+    }
+
+    @Test
+    void createsThreeDatesTogetherAndSkipsExistingOccurrencesIncludingUnknownTime() {
+        var creator = mock(NotificationCreatorService.class);
+        when(creator.createEventNotification(any(Event.class))).thenReturn("Событие");
+        EventService service = service(creator);
+        var drafts = List.of(draft("2026-12-08"), draft("2026-12-09"), draft("2026-12-10"));
+        Integer created = transactions.execute(status -> service.createEventsFromText(drafts));
+        Integer repeated = transactions.execute(status -> service.createEventsFromText(drafts));
+        Long count = transactions.execute(status -> repository.count());
+        assertThat(created).isEqualTo(3);
+        assertThat(repeated).isZero();
+        assertThat(count).isEqualTo(3);
+    }
+
+    @Test
+    void batchFailureRollsBackEveryInsertedDate() {
+        var creator = mock(NotificationCreatorService.class);
+        when(creator.createEventNotification(any(Event.class)))
+                .thenReturn("Первое событие")
+                .thenThrow(new IllegalStateException("Rendering failed"));
+        EventService service = service(creator);
+        assertThatThrownBy(
+                        () ->
+                                transactions.executeWithoutResult(
+                                        status ->
+                                                service.createEventsFromText(
+                                                        List.of(
+                                                                draft("2026-12-08"),
+                                                                draft("2026-12-09")))))
+                .hasMessage("Rendering failed");
+        Long count = transactions.execute(status -> repository.count());
+        assertThat(count).isZero();
+    }
+
+    private EventService service(NotificationCreatorService creator) {
+        return new EventService(
+                repository,
+                creator,
+                mock(ApplicationEventPublisher.class),
+                new EventMapperDelegate() {},
+                Clock.systemUTC(),
+                new LocationProperties("Europe/Moscow", 51.69, 39.22));
+    }
+
+    private EventDto draft(String date) {
+        return new EventDto(
+                "Ходьба",
+                "Вход в парк",
+                "Вход свободный",
+                null,
+                "Танаис",
+                date,
+                null,
+                District.SOVETSKYY,
+                0);
     }
 }
