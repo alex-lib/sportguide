@@ -11,7 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.sport.service.constants.Constants;
+import com.sport.service.configurations.LocationProperties;
 import com.sport.service.entities.EventImportRecord;
 import com.sport.service.repositories.EventImportRepository;
 import com.sport.service.store.notifications.Notification;
@@ -34,7 +34,15 @@ class EventImportSchedulerTest {
     private final EventImportMessages messages = mock(EventImportMessages.class);
     private final EventImportScheduler scheduler =
             new EventImportScheduler(
-                    client, kassir, fakel, store, imports, publisher, messages, 42L);
+                    client,
+                    kassir,
+                    fakel,
+                    store,
+                    imports,
+                    publisher,
+                    messages,
+                    42L,
+                    new LocationProperties("Europe/Moscow", 51.694235, 39.227656));
 
     @Test
     void checksAllThreeTournamentsWhenFourDayIntervalIsDue() throws Exception {
@@ -81,7 +89,7 @@ class EventImportSchedulerTest {
 
     @Test
     void fourDayCheckRefreshesKassirEvenWhenListingFails() throws Exception {
-        var today = LocalDate.now(ZoneId.of(Constants.TIME_ZONE));
+        var today = LocalDate.now(ZoneId.of("Europe/Moscow"));
         var record = new EventImportRecord();
         record.setId(7L);
         record.setExternalKey("6224");
@@ -102,7 +110,7 @@ class EventImportSchedulerTest {
 
     @Test
     void kassirDiscoveryAndRefreshShareOnePersistedFourDayGate() throws Exception {
-        var today = LocalDate.now(ZoneId.of(Constants.TIME_ZONE));
+        var today = LocalDate.now(ZoneId.of("Europe/Moscow"));
         when(store.claimKassirCheck(today)).thenReturn(true, false);
         when(client.kassirListing()).thenReturn("listing");
         var candidate =
@@ -123,7 +131,7 @@ class EventImportSchedulerTest {
 
     @Test
     void failedKassirAttemptDoesNotCauseDailyRetriesOrBlockFakel() throws Exception {
-        var today = LocalDate.now(ZoneId.of(Constants.TIME_ZONE));
+        var today = LocalDate.now(ZoneId.of("Europe/Moscow"));
         when(store.claimKassirCheck(today)).thenReturn(true, false);
         when(client.kassirListing()).thenThrow(new IOException("timeout"));
         when(store.claimFakelCalendar(eq(9), any())).thenReturn(true, false);

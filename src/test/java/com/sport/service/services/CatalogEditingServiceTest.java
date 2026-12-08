@@ -52,7 +52,6 @@ class CatalogEditingServiceTest {
                     coaches,
                     subscribers,
                     placeService,
-                    mock(TrainingProgramService.class),
                     storage,
                     mock(CoachMapperDelegate.class, CALLS_REAL_METHODS),
                     mock(ApplicationEventPublisher.class),

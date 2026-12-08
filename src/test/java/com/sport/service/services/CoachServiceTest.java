@@ -21,7 +21,6 @@ import com.sport.service.dto.CoachDto;
 import com.sport.service.entities.Coach;
 import com.sport.service.entities.Place;
 import com.sport.service.entities.Subscriber;
-import com.sport.service.entities.TrainingProgram;
 import com.sport.service.mappers.coach.CoachMapper;
 import com.sport.service.repositories.CoachRepository;
 import com.sport.service.web.models.coach.CoachRequest;
@@ -33,7 +32,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.mock.web.MockMultipartFile;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -41,14 +39,12 @@ class CoachServiceTest {
     private final CoachRepository repository = mock(CoachRepository.class);
     private final SubscriberService subscribers = mock(SubscriberService.class);
     private final PlaceService places = mock(PlaceService.class);
-    private final TrainingProgramService programs = mock(TrainingProgramService.class);
     private final MinioService minio = mock(MinioService.class);
     private final CoachMapper mapper = mock(CoachMapper.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final NotificationCreatorService creator = mock(NotificationCreatorService.class);
     private final CoachService service =
-            new CoachService(
-                    repository, subscribers, places, programs, minio, mapper, events, creator);
+            new CoachService(repository, subscribers, places, minio, mapper, events, creator);
     private final CoachDto dto = new CoachDto();
     private final CoachRequest request = new CoachRequest();
     private final Coach coach = new Coach();
@@ -61,12 +57,11 @@ class CoachServiceTest {
         when(mapper.coachDtoToCoach(dto)).thenReturn(coach);
         request.setSubscriberId(99L);
         request.setWorkPlacesNames(List.of("Зал"));
-        coach.setTrainingPrograms(new ArrayList<>());
         Subscriber subscriber = new Subscriber();
         Place place = new Place();
         when(subscribers.findById(99L)).thenReturn(subscriber);
         when(places.findByName("Зал")).thenReturn(place);
-        when(mapper.coachRequestToCoach(request, null, subscriber, List.of(), List.of(place)))
+        when(mapper.coachRequestToCoach(request, null, subscriber, List.of(place)))
                 .thenReturn(coach);
         when(repository.save(any(Coach.class)))
                 .thenAnswer(
@@ -157,30 +152,23 @@ class CoachServiceTest {
                 "storage/bucket/coaches/42/photo.jpg",
                 "https://storage/bucket/coaches/42/photo.jpg"
             })
-    void deleteByUsernameRemovesCoachAndPhotoButPreservesSubscriberAndPrograms(String photoUrl) {
+    void deleteByUsernameRemovesCoachAndPhotoButPreservesSubscriber(String photoUrl) {
         Subscriber subscriber = Subscriber.builder().id(99L).build();
         coach.setId(42L);
         coach.setPhotoUrl(photoUrl);
         when(minio.getFileUrl("")).thenReturn("storage/bucket/");
-        Coach otherCoach = Coach.builder().id(43L).build();
-        TrainingProgram program =
-                TrainingProgram.builder()
-                        .creators(new ArrayList<>(List.of(coach, otherCoach)))
-                        .build();
-        coach.setTrainingPrograms(List.of(program));
         when(subscribers.findByUsername("@coach_name")).thenReturn(Optional.of(subscriber));
         when(repository.findBySubscriberId(99L)).thenReturn(Optional.of(coach));
 
         assertTrue(service.deleteCoachByUsername("@coach_name"));
 
-        assertEquals(List.of(otherCoach), program.getCreators());
         var order = inOrder(repository, minio);
         order.verify(repository).delete(coach);
         order.verify(repository).flush();
         order.verify(minio).deleteFile("coaches/42/photo.jpg");
         verify(subscribers).findByUsername("@coach_name");
         verifyNoMoreInteractions(subscribers);
-        verifyNoInteractions(programs, places);
+        verifyNoInteractions(places);
     }
 
     @Test

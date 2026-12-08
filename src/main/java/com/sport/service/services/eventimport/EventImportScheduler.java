@@ -1,7 +1,7 @@
 package com.sport.service.services.eventimport;
 
 import com.sport.service.bot.constants.CommandsConstants;
-import com.sport.service.constants.Constants;
+import com.sport.service.configurations.LocationProperties;
 import com.sport.service.entities.EventImportRecord;
 import com.sport.service.repositories.EventImportRepository;
 import com.sport.service.store.notifications.Notification;
@@ -37,6 +37,7 @@ public class EventImportScheduler {
     private final NotificationPublisher publisher;
     private final Long adminId;
     private final EventImportMessages messages;
+    private final LocationProperties locationProperties;
     static final List<Integer> FAKEL_TOURNAMENTS = List.of(32, 2, 9);
 
     public EventImportScheduler(
@@ -47,7 +48,8 @@ public class EventImportScheduler {
             EventImportRepository imports,
             NotificationPublisher publisher,
             EventImportMessages messages,
-            @Value("${telegram.mainAdminId}") Long adminId) {
+            @Value("${telegram.mainAdminId}") Long adminId,
+            LocationProperties locationProperties) {
         this.client = client;
         this.kassir = kassir;
         this.fakel = fakel;
@@ -56,9 +58,10 @@ public class EventImportScheduler {
         this.publisher = publisher;
         this.adminId = adminId;
         this.messages = messages;
+        this.locationProperties = locationProperties;
     }
 
-    @Scheduled(cron = "${app.event-import.discovery-cron:0 0 9 * * *}", zone = Constants.TIME_ZONE)
+    @Scheduled(cron = "${app.event-import.discovery-cron}", zone = "${app.location.time-zone}")
     public void discover() {
         checkKassir();
         checkFakelCalendars();
@@ -66,7 +69,7 @@ public class EventImportScheduler {
     }
 
     private void checkKassir() {
-        LocalDateTime now = LocalDateTime.now(ZoneId.of(Constants.TIME_ZONE));
+        LocalDateTime now = LocalDateTime.now(ZoneId.of(locationProperties.timeZone()));
         try {
             if (!store.claimKassirCheck(now.toLocalDate())) return;
         } catch (Exception e) {
@@ -149,7 +152,7 @@ public class EventImportScheduler {
     }
 
     void checkFakelCalendars() {
-        LocalDateTime now = LocalDateTime.now(ZoneId.of(Constants.TIME_ZONE));
+        LocalDateTime now = LocalDateTime.now(ZoneId.of(locationProperties.timeZone()));
         for (int competition : FAKEL_TOURNAMENTS) {
             try {
                 if (!store.claimFakelCalendar(competition, now.toLocalDate())) continue;
@@ -172,11 +175,9 @@ public class EventImportScheduler {
         }
     }
 
-    @Scheduled(
-            cron = "${app.event-import.fakel-reminder-cron:0 0 10 * * *}",
-            zone = Constants.TIME_ZONE)
+    @Scheduled(cron = "${app.event-import.fakel-reminder-cron}", zone = "${app.location.time-zone}")
     public void remindFakel() {
-        store.queueFakelReminders(LocalDateTime.now(ZoneId.of(Constants.TIME_ZONE)));
+        store.queueFakelReminders(LocalDateTime.now(ZoneId.of(locationProperties.timeZone())));
         messages.sendPending();
     }
 
@@ -194,8 +195,8 @@ public class EventImportScheduler {
     }
 
     @Scheduled(
-            fixedDelayString = "${app.event-import.report-retry-ms:300000}",
-            initialDelay = 60000)
+            fixedDelayString = "${app.event-import.report-retry-ms}",
+            initialDelayString = "${app.event-import.report-initial-delay-ms}")
     public void sendReports() {
         messages.sendPending();
         for (EventImportRecord record : imports.findByPendingReportIsNotNull()) {

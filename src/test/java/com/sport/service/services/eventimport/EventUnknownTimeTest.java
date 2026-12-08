@@ -2,6 +2,7 @@ package com.sport.service.services.eventimport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.sport.service.configurations.LocationProperties;
 import com.sport.service.entities.Event;
 import com.sport.service.entities.enums.common.District;
 import com.sport.service.mappers.event.EventMapper;
@@ -36,7 +37,11 @@ class EventUnknownTimeTest {
         resolver.setTemplateMode(TemplateMode.TEXT);
         var engine = new SpringTemplateEngine();
         engine.setTemplateResolver(resolver);
-        String notification = new NotificationCreatorService(engine).createEventNotification(event);
+        String notification =
+                new NotificationCreatorService(
+                                engine,
+                                new LocationProperties("Europe/Moscow", 51.694235, 39.227656))
+                        .createEventNotification(event);
         assertThat(notification)
                 .startsWith("<i>Факел — ЦСКА</i>")
                 .contains("Время уточняется")

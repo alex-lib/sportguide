@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom';
 import { TabBar } from '../ui';
 
-// Five primary tabs (HIG: max 5). Programs is reachable from the Home grid.
+// Five primary tabs (HIG: max 5).
 const NAV_ITEMS = [
   { path: '/', label: 'Главная', icon: 'home' },
   { path: '/events', label: 'События', icon: 'calendar' },

@@ -24,7 +24,6 @@ import java.util.List;
 public class GetUpcomingEventsCommand implements IBotCommand {
     private final EventService eventService;
     private final NotificationCreatorService notificationCreatorService;
-
     private final TelegramMessageSender sender;
 
     @Override

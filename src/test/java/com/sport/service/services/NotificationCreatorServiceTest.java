@@ -3,6 +3,7 @@ package com.sport.service.services;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.sport.service.configurations.LocationProperties;
 import com.sport.service.entities.Coach;
 import com.sport.service.entities.JointTraining;
 import com.sport.service.entities.Place;
@@ -12,6 +13,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.templatemode.TemplateMode;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
+
+import java.time.Instant;
 
 class NotificationCreatorServiceTest {
     @ParameterizedTest
@@ -25,7 +28,9 @@ class NotificationCreatorServiceTest {
         resolver.setTemplateMode(mode);
         var engine = new SpringTemplateEngine();
         engine.setTemplateResolver(resolver);
-        var creator = new NotificationCreatorService(engine);
+        var creator =
+                new NotificationCreatorService(
+                        engine, new LocationProperties("Europe/Moscow", 51.694235, 39.227656));
         String title = "Спорт <b>тест</b> & \"зал\"";
         String escapedTitle = "Спорт &lt;b&gt;тест&lt;/b&gt; &amp; &quot;зал&quot;";
         String reason = "Уточните <место> & время\nВторая строка";
@@ -33,6 +38,12 @@ class NotificationCreatorServiceTest {
         JointTraining training = JointTraining.builder().title(title).build();
 
         assertAll(
+                () ->
+                        assertEquals(
+                                "Вы уже использовали ИИ-тренера. Следующая тренировка доступна "
+                                        + "02.01 в 01:30 (МСК).",
+                                creator.createTrainingProgramQuotaExceededNotification(
+                                        Instant.parse("2030-01-01T22:30:00Z"))),
                 () ->
                         assertEquals(
                                 "📍 Новое место: <b>"
@@ -59,7 +70,7 @@ class NotificationCreatorServiceTest {
                 () ->
                         assertEquals(
                                 "❌ Вы собираетесь отклонить тренировку #42\n"
-                                    + "Введите причину отказа текстом:",
+                                        + "Введите причину отказа текстом:",
                                 creator.createJointTrainingRejectionPrompt(42L)),
                 () ->
                         assertEquals(

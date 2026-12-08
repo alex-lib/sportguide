@@ -1,14 +1,14 @@
 package com.sport.service.services;
 
-import com.sport.service.constants.Constants;
+import com.sport.service.configurations.LocationProperties;
 import com.sport.service.dto.EventDto;
 import com.sport.service.entities.Event;
 import com.sport.service.entities.enums.common.District;
 import com.sport.service.mappers.event.EventMapper;
 import com.sport.service.repositories.EventRepository;
 import com.sport.service.store.notifications.Notification;
-import com.sport.service.web.models.event.EventEditRequest;
-import com.sport.service.web.models.event.EventEditResponse;
+import com.sport.service.web.models.event.EventUpdateRequest;
+import com.sport.service.web.models.event.EventUpdateResponse;
 import com.sport.service.web.models.event.ListEventResponse;
 
 import lombok.RequiredArgsConstructor;
@@ -37,14 +37,15 @@ public class EventService {
     private final ApplicationEventPublisher events;
     private final EventMapper eventMapper;
     private final Clock clock;
+    private final LocationProperties locationProperties;
 
     @Transactional(readOnly = true)
-    public EventEditResponse getForEditing(Long id) {
-        return EventEditResponse.from(requiredEvent(id));
+    public EventUpdateResponse getForEditing(Long id) {
+        return EventUpdateResponse.from(requiredEvent(id));
     }
 
     @Transactional
-    public EventEditResponse updateEvent(Long id, EventEditRequest request) {
+    public EventUpdateResponse updateEvent(Long id, EventUpdateRequest request) {
         Event event = requiredEvent(id);
         if (!Objects.equals(event.getVersion(), request.version())) {
             throw new ResponseStatusException(
@@ -65,7 +66,7 @@ public class EventService {
                         ? null
                         : request.coordinates().strip());
         eventRepository.flush();
-        return EventEditResponse.from(event);
+        return EventUpdateResponse.from(event);
     }
 
     private Event requiredEvent(Long id) {
@@ -83,7 +84,8 @@ public class EventService {
 
     public List<Event> findUpcomingEvents() {
         var now =
-                ZonedDateTime.now(clock.withZone(ZoneId.of(Constants.TIME_ZONE))).toLocalDateTime();
+                ZonedDateTime.now(clock.withZone(ZoneId.of(locationProperties.timeZone())))
+                        .toLocalDateTime();
         var until = now.plusDays(7);
         return eventRepository
                 .findAllByDateBetweenOrderByDateAscTimeAsc(now.toLocalDate(), until.toLocalDate())
@@ -140,9 +142,9 @@ public class EventService {
     }
 
     @Transactional
-    @Scheduled(cron = Constants.CRON_DELETE_EVENT, zone = Constants.TIME_ZONE)
+    @Scheduled(cron = "${app.scheduling.event-cleanup-cron}", zone = "${app.location.time-zone}")
     public void deleteEventByExpiredDate() {
-        ZonedDateTime now = ZonedDateTime.now(ZoneId.of(Constants.TIME_ZONE));
+        ZonedDateTime now = ZonedDateTime.now(ZoneId.of(locationProperties.timeZone()));
         eventRepository.deleteByDateAndTimeBefore(now.toLocalDate(), now.toLocalTime());
     }
 

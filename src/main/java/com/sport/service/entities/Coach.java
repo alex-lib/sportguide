@@ -35,7 +35,7 @@ import java.util.List;
 @Getter
 @Setter
 @Builder
-@ToString(exclude = {"trainingPrograms"})
+@ToString
 public class Coach {
 
     @Id
@@ -95,8 +95,4 @@ public class Coach {
 
     @Column(name = "show_in_web")
     private Boolean showInWeb;
-
-    @ManyToMany(mappedBy = "creators", fetch = FetchType.LAZY)
-    @Builder.Default
-    private List<TrainingProgram> trainingPrograms = new ArrayList<>();
 }

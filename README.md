@@ -1,6 +1,6 @@
 # SportGuide
 
-SportGuide — сервис для поиска спортивных мероприятий, мест для тренировок, партнёров для совместных занятий, готовых тренировочных программ и тренеров в городе Воронеж. Доступен через Telegram Mini App (Web App) и Telegram бот с уведомлениями.
+SportGuide — сервис для поиска спортивных мероприятий, мест для тренировок, партнёров для совместных занятий, тренеров в городе Воронеж. Доступен через Telegram Mini App (Web App) и Telegram бот с уведомлениями.
 
 Продукт состоит из двух частей:
 
@@ -17,7 +17,6 @@ Mini App — это SPA с 6 вкладками. Роутинг через `Hash
 | События (Events) | `/events` | `Events.jsx` | Ближайшие спортивные события с фильтрами по району и дате |
 | Места (Places) | `/places` | `Places.jsx` | Спортплощадки, залы и стадионы с фильтрами по району / типу / помещению |
 | Тренировки (Joint trainings) | `/joint-trainings` | `JointTrainings.jsx` | Поиск партнёров, создание / редактирование / удаление совместных тренировок |
-| Программы (Programs) | `/training-programs` | `TrainingPrograms.jsx` | Готовые тренировочные программы с фильтрацией по виду спорта |
 | Тренеры (Coaches) | `/coaches` | `Coaches.jsx` | Каталог тренеров с фильтрацией по виду спорта |
 
 Общие компоненты: `Layout.jsx` (нижняя панель), `FilterPanel.jsx` (сворачиваемые фильтры), набор UI-компонентов в `ui/` (`Card`, `Button`, `Chip`, `Modal`, `TabBar`, `MapView` и др.), аутентификация в `services/auth.js`.
@@ -33,7 +32,6 @@ Mini App — это SPA с 6 вкладками. Роутинг через `Hash
 | `PlaceController` | CRUD мест, фильтрация |
 | `CoachController` | CRUD тренеров, фильтрация |
 | `JointTrainingController` | Совместные тренировки, запросы на присоединение |
-| `TrainingProgramController` | Тренировочные программы |
 | `AiController` | AI-ассистент через Spring AI (OpenAI) |
 | `AlertController` | Системные алерты |
 | `TourController` | Онбординг-туры: шаги тултипов по маршруту, отметка о показе тура пользователю (без аутентификации) |
@@ -48,7 +46,7 @@ Mini App — это SPA с 6 вкладками. Роутинг через `Hash
 
 **Меню:** `SubscriberMenu`, `AdminMenu`, `ChoosingPlaceOptionsMenu`.
 
-Состояния команд хранятся в Redis (session-store), конфигурация в `RedisBotCommandSessionConfiguration`.
+Состояния команд хранятся в Redis (session-store), конфигурация в `RedisConfiguration`.
 
 ## Tech stack
 
@@ -148,7 +146,7 @@ fetch("https://app/auth/telegram", {
 │   └── test/                         # Tests
 ├── frontend/                         # Telegram Web App (Vite + React 18)
 │   └── src/
-│       ├── pages/                    # Home, Events, Places, JointTrainings, TrainingPrograms, Coaches
+│       ├── pages/                    # Home, Events, Places, JointTrainings, Coaches
 │       ├── components/               # Layout, FilterPanel
 │       ├── ui/                       # Reusable UI: Card, Button, Modal, TabBar, MapView, TourTooltip, etc.
 │       ├── services/                 # api.js, auth.js

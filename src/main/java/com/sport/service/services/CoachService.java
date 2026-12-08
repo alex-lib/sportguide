@@ -1,12 +1,10 @@
 package com.sport.service.services;
 
 import com.sport.service.configurations.MinioService;
-import com.sport.service.constants.Constants;
 import com.sport.service.dto.CoachDto;
 import com.sport.service.entities.Coach;
 import com.sport.service.entities.Place;
 import com.sport.service.entities.Subscriber;
-import com.sport.service.entities.TrainingProgram;
 import com.sport.service.entities.enums.coach.Sex;
 import com.sport.service.entities.enums.common.SportType;
 import com.sport.service.exceptions.NotFoundException;
@@ -39,7 +37,6 @@ public class CoachService {
     private final CoachRepository coachRepository;
     private final SubscriberService subscriberService;
     private final PlaceService placeService;
-    private final TrainingProgramService trainingProgramService;
     private final MinioService minioService;
     private final CoachMapper coachMapper;
     private final ApplicationEventPublisher events;
@@ -156,7 +153,6 @@ public class CoachService {
         Coach coach = coachMapper.coachDtoToCoach(dto);
         coach.setSubscriber(subscriber);
         coach.setWorkPlaces(workPlaces);
-        coach.setTrainingPrograms(new ArrayList<>());
         LocalDate today = LocalDate.now();
         coach.setCreatedAt(today);
         coach.setExpiredDateForSubscriptionToBeCoach(
@@ -194,19 +190,9 @@ public class CoachService {
 
     private Coach saveNewCoach(CoachRequest request) {
         Subscriber subscriber = resolveSubscriber(request);
-        List<TrainingProgram> trainingPrograms = new ArrayList<>();
-        List<String> titles = request.getTrainingProgramsTitles();
-        if (titles != null) {
-            for (String title : titles) {
-                trainingProgramService.findByTitle(title).ifPresent(trainingPrograms::add);
-            }
-        }
-
         List<Place> workPlaces = resolveWorkPlaces(request.getWorkPlacesNames());
 
-        Coach coach =
-                coachMapper.coachRequestToCoach(
-                        request, null, subscriber, trainingPrograms, workPlaces);
+        Coach coach = coachMapper.coachRequestToCoach(request, null, subscriber, workPlaces);
         return saveAndAnnounce(coach);
     }
 
@@ -222,8 +208,6 @@ public class CoachService {
 
     private Coach saveAndAnnounce(Coach coach) {
         Coach saved = coachRepository.save(coach);
-        for (TrainingProgram program : coach.getTrainingPrograms())
-            program.getCreators().add(saved);
         if (Boolean.TRUE.equals(saved.getShowInWeb())) {
             events.publishEvent(
                     Notification.builder()
@@ -235,7 +219,7 @@ public class CoachService {
     }
 
     @Transactional
-    @Scheduled(cron = Constants.CRON_TURN_OFF_DISPLAY_IN_WEB_COACH, zone = Constants.TIME_ZONE)
+    @Scheduled(cron = "${app.scheduling.coach-expiration-cron}", zone = "${app.location.time-zone}")
     public void turnOffToShowInWebByExpiredDateForSubscriptionToBeCoach() {
         coachRepository.turnOffToShowInWebByExpiredDateForSubscriptionToBeCoach(LocalDate.now());
     }
@@ -279,9 +263,6 @@ public class CoachService {
     }
 
     private void deleteCoach(Coach coach) {
-        for (TrainingProgram program : coach.getTrainingPrograms()) {
-            program.getCreators().removeIf(creator -> coach.getId().equals(creator.getId()));
-        }
         coachRepository.delete(coach);
         coachRepository.flush();
         if (coach.getPhotoUrl() != null) {
@@ -298,14 +279,6 @@ public class CoachService {
     public void updateCoachById(Long id, CoachRequest request, MultipartFile photo) {
         Coach coach = findCoachById(id);
         Subscriber subscriber = resolveSubscriber(request);
-        List<TrainingProgram> trainingPrograms = new ArrayList<>();
-        List<String> titles = request.getTrainingProgramsTitles();
-        if (titles != null) {
-            for (String title : titles) {
-                trainingProgramService.findByTitle(title).ifPresent(trainingPrograms::add);
-            }
-        }
-
         List<Place> workPlaces = resolveWorkPlaces(request.getWorkPlacesNames());
 
         String photoUrl = coach.getPhotoUrl();
@@ -321,22 +294,13 @@ public class CoachService {
         }
 
         Coach updatedCoach =
-                coachMapper.coachRequestToCoach(
-                        request, photoUrl, subscriber, trainingPrograms, workPlaces);
+                coachMapper.coachRequestToCoach(request, photoUrl, subscriber, workPlaces);
         updatedCoach.setCreatedAt(coach.getCreatedAt());
         if (java.util.Objects.equals(
                 coach.getMonthsForSubscriptionToBeCoach(),
                 request.getMonthsForSubscriptionToBeCoach())) {
             updatedCoach.setExpiredDateForSubscriptionToBeCoach(
                     coach.getExpiredDateForSubscriptionToBeCoach());
-        }
-        for (TrainingProgram program : coach.getTrainingPrograms()) {
-            if (!trainingPrograms.contains(program))
-                program.getCreators().removeIf(creator -> id.equals(creator.getId()));
-        }
-        for (TrainingProgram program : trainingPrograms) {
-            if (program.getCreators().stream().noneMatch(creator -> id.equals(creator.getId())))
-                program.getCreators().add(coach);
         }
         BeanUtils.copyNonNullProperties(updatedCoach, coach);
         coachRepository.save(coach);

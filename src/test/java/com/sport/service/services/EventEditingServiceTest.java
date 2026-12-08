@@ -7,11 +7,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.sport.service.configurations.LocationProperties;
 import com.sport.service.entities.Event;
 import com.sport.service.entities.enums.common.District;
 import com.sport.service.mappers.event.EventMapper;
 import com.sport.service.repositories.EventRepository;
-import com.sport.service.web.models.event.EventEditRequest;
+import com.sport.service.web.models.event.EventUpdateRequest;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
@@ -33,11 +34,12 @@ class EventEditingServiceTest {
                         mock(NotificationCreatorService.class),
                         publisher,
                         mock(EventMapper.class),
-                        Clock.systemUTC());
+                        Clock.systemUTC(),
+                        new LocationProperties("Europe/Moscow", 51.694235, 39.227656));
         var event = Event.builder().id(1L).version(0L).build();
         when(repository.findById(1L)).thenReturn(Optional.of(event));
         var request =
-                new EventEditRequest(
+                new EventUpdateRequest(
                         0L,
                         " Матч ",
                         "Описание",

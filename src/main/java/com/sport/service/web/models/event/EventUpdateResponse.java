@@ -6,7 +6,7 @@ import com.sport.service.entities.enums.common.District;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-public record EventEditResponse(
+public record EventUpdateResponse(
         Long id,
         Long version,
         String name,
@@ -18,8 +18,8 @@ public record EventEditResponse(
         String placeName,
         String link,
         String coordinates) {
-    public static EventEditResponse from(Event event) {
-        return new EventEditResponse(
+    public static EventUpdateResponse from(Event event) {
+        return new EventUpdateResponse(
                 event.getId(),
                 event.getVersion(),
                 event.getName(),

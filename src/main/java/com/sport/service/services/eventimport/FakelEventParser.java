@@ -42,7 +42,6 @@ public class FakelEventParser {
             throw new IllegalArgumentException(
                     "Не найден календарь Факела: возможно, проверка браузера или новая разметка");
         Element seasonOption = doc.selectFirst("select[name=season] option[selected]");
-        // HTML selects use the first option when no explicit selected attribute is present.
         if (seasonOption == null) seasonOption = doc.selectFirst("select[name=season] option");
         String season = seasonOption == null ? "" : seasonOption.text();
         List<EventCandidate> events = new ArrayList<>();

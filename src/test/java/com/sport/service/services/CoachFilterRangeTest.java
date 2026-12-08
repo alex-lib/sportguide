@@ -24,7 +24,6 @@ class CoachFilterRangeTest {
                     repository,
                     mock(SubscriberService.class),
                     mock(PlaceService.class),
-                    mock(TrainingProgramService.class),
                     mock(MinioService.class),
                     mock(CoachMapper.class),
                     mock(ApplicationEventPublisher.class),

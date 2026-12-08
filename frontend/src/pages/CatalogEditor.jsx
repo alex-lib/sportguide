@@ -5,7 +5,7 @@ import { DISTRICTS, SUBDISTRICTS, PLACE_TYPES, SPORT_TYPES, SEX_OPTIONS, OUTDOOR
 import { Page, PageHeader, Button, Field, Input, Textarea, Select, ErrorBanner, Loading } from '../ui';
 
 const emptyPlace = { name: '', description: '', district: '', subdistrict: '', placeType: '', outdoor: 'true', address: '', webSite: '', coordinates: '' };
-const emptyCoach = { name: '', description: '', subscriberUsername: '', sportTypes: [], age: '', sex: '', yearsOfExperience: 0, education: '', phoneNumber: '', workPlacesNames: [], trainingProgramsTitles: [], monthsForSubscriptionToBeCoach: 1, showInWeb: true };
+const emptyCoach = { name: '', description: '', subscriberUsername: '', sportTypes: [], age: '', sex: '', yearsOfExperience: 0, education: '', phoneNumber: '', workPlacesNames: [], monthsForSubscriptionToBeCoach: 1, showInWeb: true };
 
 const CatalogEditor = ({ catalog }) => {
   const { id } = useParams();

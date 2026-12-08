@@ -33,8 +33,7 @@ import org.telegram.telegrambots.meta.bots.AbsSender;
 @RequiredArgsConstructor
 @Service
 @Slf4j
-public class CreatePlaceCommand
-        implements IBotCommand, PhotoProcessable, TextProcessable, CallbackProcessable {
+public class CreatePlaceCommand implements IBotCommand, PhotoProcessable, TextProcessable, CallbackProcessable {
     private final PlaceSession placeSession;
     private final PlaceService placeService;
     private final CommandStateStore commandStateStore;
