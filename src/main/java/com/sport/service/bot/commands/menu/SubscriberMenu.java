@@ -1,7 +1,9 @@
 package com.sport.service.bot.commands.menu;
 
 import com.sport.service.bot.constants.MenuConstants;
+
 import lombok.RequiredArgsConstructor;
+
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.KeyboardRow;
@@ -20,7 +22,8 @@ public class SubscriberMenu {
 
         KeyboardRow row2 = new KeyboardRow();
         row2.add(MenuConstants.SUBSCRIBE_TO_NOTIFICATIONS);
-        row2.add(MenuConstants.UNSUBSCRIBE_TO_NOTIFICATIONS);
+        KeyboardRow disableNotifications = new KeyboardRow();
+        disableNotifications.add(MenuConstants.UNSUBSCRIBE_TO_NOTIFICATIONS);
 
         KeyboardRow row3 = new KeyboardRow();
         row3.add(MenuConstants.SUPPORT_PROJECT);
@@ -32,6 +35,7 @@ public class SubscriberMenu {
         List<KeyboardRow> keyboard = new ArrayList<>();
         keyboard.add(row1);
         keyboard.add(row2);
+        keyboard.add(disableNotifications);
         keyboard.add(row3);
         keyboard.add(row4);
 
