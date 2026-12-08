@@ -33,6 +33,8 @@ public final class CommandsConstants {
     public static final String THERE_ARE_NO_EVENTS =
             "Ближайших событий нет \uD83E\uDD37\u200D♂\uFE0F";
 
+    public static final String MORE_UPCOMING_EVENTS = "📅 Остальные события можно посмотреть в приложении — нажмите /app.";
+
     public static final String GET_NOTIFICATIONS = "get_notifications";
     public static final String GET_NOTIFICATIONS_DESCRIPTION = "Enable all notification categories";
     public static final String GET_NOTIFICATIONS_START_TEXT =
@@ -89,7 +91,8 @@ public final class CommandsConstants {
     public static final String COACH_CREATED = "Тренер добавлен ✅";
     public static final String CREATE_COACH_CANCELLED = "Добавление тренера отменено ❌";
     public static final String ENTER_COACH_NAME = "Введите имя и фамилию тренера:";
-    public static final String ENTER_COACH_SPORTS = "Выберите виды спорта (можно несколько), затем нажмите «Готово»:";
+    public static final String ENTER_COACH_SPORTS =
+            "Выберите виды спорта (можно несколько), затем нажмите «Готово»:";
     public static final String ENTER_COACH_DESCRIPTION = "Введите описание тренера:";
     public static final String ENTER_COACH_AGE = "Введите возраст тренера (от 18 лет):";
     public static final String ENTER_COACH_SEX = "Выберите пол тренера:";

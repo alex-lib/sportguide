@@ -22,6 +22,7 @@ import java.util.List;
 @Slf4j
 @RequiredArgsConstructor
 public class GetUpcomingEventsCommand implements IBotCommand {
+    private static final int EVENTS_LIMIT = 5;
     private final EventService eventService;
     private final NotificationCreatorService notificationCreatorService;
     private final TelegramMessageSender sender;
@@ -46,13 +47,16 @@ public class GetUpcomingEventsCommand implements IBotCommand {
                 user.getUserName());
 
         try {
-            List<Event> events = eventService.findUpcomingEvents();
+            List<Event> events = eventService.findUpcomingEvents(EVENTS_LIMIT + 1);
             if (events.isEmpty()) {
                 sender.sendMessageWithoutPhoto(userId, CommandsConstants.THERE_ARE_NO_EVENTS);
             } else {
-                for (Event event : events) {
+                for (Event event : events.subList(0, Math.min(events.size(), EVENTS_LIMIT))) {
                     sender.sendMessageWithoutPhoto(
                             userId, notificationCreatorService.createEventNotification(event));
+                }
+                if (events.size() > EVENTS_LIMIT) {
+                    sender.sendMessageWithoutPhoto(userId, CommandsConstants.MORE_UPCOMING_EVENTS);
                 }
             }
         } catch (Exception e) {

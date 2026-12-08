@@ -14,6 +14,7 @@ import com.sport.service.web.models.event.ListEventResponse;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -82,24 +83,13 @@ public class EventService {
         return eventRepository.findAll();
     }
 
-    public List<Event> findUpcomingEvents() {
+    @Transactional(readOnly = true)
+    public List<Event> findUpcomingEvents(int limit) {
         var now =
                 ZonedDateTime.now(clock.withZone(ZoneId.of(locationProperties.timeZone())))
                         .toLocalDateTime();
-        var until = now.plusDays(7);
-        return eventRepository
-                .findAllByDateBetweenOrderByDateAscTimeAsc(now.toLocalDate(), until.toLocalDate())
-                .stream()
-                .filter(
-                        event -> {
-                            // Events with an unknown start time are selected by date alone.
-                            if (event.getTime() == null) {
-                                return true;
-                            }
-                            var start = event.getDate().atTime(event.getTime());
-                            return !start.isBefore(now) && !start.isAfter(until);
-                        })
-                .toList();
+        return eventRepository.findUpcoming(
+                now.toLocalDate(), now.toLocalTime(), PageRequest.of(0, limit));
     }
 
     public ListEventResponse findAllEventsWithFilter(
