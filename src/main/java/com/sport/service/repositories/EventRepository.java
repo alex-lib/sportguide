@@ -3,6 +3,7 @@ package com.sport.service.repositories;
 import com.sport.service.entities.Event;
 import com.sport.service.entities.enums.common.District;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -20,7 +21,15 @@ public interface EventRepository extends JpaRepository<Event, Long> {
 
     List<Event> findAllByName(String name);
 
-    List<Event> findAllByDateBetweenOrderByDateAscTimeAsc(LocalDate from, LocalDate to);
+    @Query(
+            """
+            select e from Event e
+            where e.date > :today
+               or (e.date = :today and (e.time is null or e.time >= :now))
+            order by e.date, e.time nulls last, e.id
+            """)
+    List<Event> findUpcoming(
+            @Param("today") LocalDate today, @Param("now") LocalTime now, Pageable pageable);
 
     @Modifying
     void deleteByDateAndTimeBefore(LocalDate date, LocalTime time);
