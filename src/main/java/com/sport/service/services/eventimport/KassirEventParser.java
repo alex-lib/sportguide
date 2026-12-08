@@ -17,8 +17,7 @@ import java.util.Map;
 
 @Component
 public class KassirEventParser {
-    public static final String LIST_URL =
-            "https://vrn.kassir.ru/bilety-na-sportivnye-meropriyatiya";
+    public static final String LIST_URL = "https://vrn.kassir.ru/bilety-na-sportivnye-meropriyatiya";
     private final ObjectMapper mapper;
 
     public KassirEventParser(ObjectMapper mapper) {
@@ -93,8 +92,6 @@ public class KassirEventParser {
                 String rawStart = value(table, node, "beginsAt");
                 event.getCollected().put("Начало в источнике", rawStart);
                 try {
-                    // Kassir serializes the displayed local wall time with +00:00. Do not add three
-                    // hours.
                     var start = OffsetDateTime.parse(rawStart).toLocalDateTime();
                     event.setDate(start.toLocalDate());
                     event.setTime(start.toLocalTime());

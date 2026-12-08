@@ -30,6 +30,7 @@ import java.time.LocalTime;
 @Setter
 @NoArgsConstructor
 public class EventImportRecord {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -45,7 +46,6 @@ public class EventImportRecord {
     @Column(name = "source_url", nullable = false, columnDefinition = "text")
     private String sourceUrl;
 
-    // Deliberately no FK: retain identity even after an expired event is removed.
     @Column(name = "event_id")
     private Long eventId;
 

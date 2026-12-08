@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.sport.service.bot.TelegramMessageSender;
+import com.sport.service.configurations.LocationProperties;
 import com.sport.service.entities.JointTraining;
 import com.sport.service.entities.Subscriber;
 import com.sport.service.entities.enums.jointtraining.ApprovalStatus;
@@ -32,7 +33,14 @@ class JointTrainingNotificationTest {
     private final NotificationCreatorService creator = mock(NotificationCreatorService.class);
     private final TelegramMessageSender sender = mock(TelegramMessageSender.class);
     private final JointTrainingService service =
-            new JointTrainingService(repository, mapper, subscribers, creator, sender, events);
+            new JointTrainingService(
+                    repository,
+                    mapper,
+                    subscribers,
+                    creator,
+                    sender,
+                    events,
+                    new LocationProperties("Europe/Moscow", 51.694235, 39.227656));
 
     @Test
     void pendingCreationDoesNotNotifySubscribersBeforeModeration() {

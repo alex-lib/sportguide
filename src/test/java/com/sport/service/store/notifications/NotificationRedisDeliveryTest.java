@@ -3,6 +3,7 @@ package com.sport.service.store.notifications;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -19,7 +20,7 @@ import static org.mockito.Mockito.when;
 
 import com.sport.service.bot.NotificationSendResult;
 import com.sport.service.bot.TelegramMessageSender;
-import com.sport.service.configurations.RedisNotificationConfiguration;
+import com.sport.service.configurations.RedisConfiguration;
 import com.sport.service.configurations.SchedulingConfiguration;
 import com.sport.service.repositories.SubscriberRepository;
 import com.sport.service.services.NotificationPreferenceService;
@@ -108,7 +109,7 @@ class NotificationRedisDeliveryTest {
 
     @BeforeEach
     void setup() {
-        redis = new RedisNotificationConfiguration().notificationRedisTemplate(factory);
+        redis = new RedisConfiguration().notificationRedisTemplate(factory);
         redis.execute(
                 (RedisCallback<Void>)
                         connection -> {
@@ -345,13 +346,19 @@ class NotificationRedisDeliveryTest {
             context.registerBean(TelegramMessageSender.class, () -> sender);
             context.registerBean(NotificationPreferenceService.class, () -> preferences);
             context.register(
-                    RedisNotificationConfiguration.class,
+                    RedisConfiguration.class,
                     SchedulingConfiguration.class,
                     NotificationListener.class,
                     NotificationPublisher.class,
                     NotificationSendingRecovery.class,
                     NotificationDeliveryState.class);
             context.refresh();
+            assertNotSame(
+                    context.getBean("botCommandSessionRedisTemplate"),
+                    context.getBean("notificationRedisTemplate"));
+            assertSame(
+                    context.getBean("botCommandSessionRedisTemplate"),
+                    context.getBean(RedisTemplate.class));
             assertNotSame(
                     context.getBean("taskScheduler"),
                     context.getBean("notificationRetryScheduler"));

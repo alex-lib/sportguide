@@ -18,6 +18,7 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AiTrainingQuota {
+
     @Id
     @Column(name = "subscriber_id", nullable = false)
     private Long subscriberId;

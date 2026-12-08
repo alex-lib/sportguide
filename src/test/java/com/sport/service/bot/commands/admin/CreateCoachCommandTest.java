@@ -31,7 +31,7 @@ import com.sport.service.bot.commands.menu.SubscriberMenu;
 import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.bot.constants.ErrorConstants;
 import com.sport.service.bot.constants.MenuConstants;
-import com.sport.service.configurations.RedisBotCommandSessionConfiguration;
+import com.sport.service.configurations.RedisConfiguration;
 import com.sport.service.dto.CoachDto;
 import com.sport.service.dto.CoachDto.Step;
 import com.sport.service.entities.Subscriber;
@@ -291,7 +291,7 @@ class CreateCoachCommandTest {
     void draftRoundTripsThroughProductionRedisSerializer() {
         completeForm();
         var template =
-                new RedisBotCommandSessionConfiguration()
+                new RedisConfiguration()
                         .botCommandSessionRedisTemplate(mock(RedisConnectionFactory.class));
         RedisSerializer<Object> serializer =
                 (RedisSerializer<Object>) template.getValueSerializer();

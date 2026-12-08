@@ -61,8 +61,6 @@ public class CoachRequest {
 
     @NotNull private Boolean showInWeb;
 
-    private List<String> trainingProgramsTitles = List.of();
-
     @AssertTrue(message = "Укажите Telegram пользователя тренера")
     public boolean isSubscriberValid() {
         return subscriberId != null && subscriberId > 0

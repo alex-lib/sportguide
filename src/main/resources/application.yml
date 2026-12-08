@@ -109,6 +109,11 @@ management:
         enabled: true
 
 app:
+  location:
+    time-zone: Europe/Moscow
+    latitude: 51.694235
+    longitude: 39.227656
+
   ai:
     primary:
       base-url: https://api.groq.com/openai/v1
@@ -119,10 +124,22 @@ app:
       api-key: ${OPENROUTER_API_KEY:}
       model: openrouter/free
 
+  scheduling:
+    event-cleanup-cron: "0 0 */4 * * *"
+    joint-training-cleanup-cron: "0 0 */4 * * *"
+    weather-cron: "0 0 6 * * *"
+    coach-expiration-cron: "0 0 0 * * *"
+    redis-health-cron: "*/30 * * * * *"
+    places-cache-eviction-cron: "0 0 */10 * * *"
+    notification-retry-delay-ms: 30000
+    notification-retry-initial-delay-ms: 30000
+
   event-import:
     enabled: ${EVENT_IMPORT_ENABLED:true}
     discovery-cron: "0 0 9 * * *"
     fakel-reminder-cron: "0 0 10 * * *"
+    report-retry-ms: 300000
+    report-initial-delay-ms: 60000
   redis:
     enable: true
     data-loader:

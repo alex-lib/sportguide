@@ -29,5 +29,4 @@ public class CoachResponse {
     private List<PlaceResponse> workPlaces;
     private String photoUrl;
     private String telegramUsername;
-    private List<String> trainingProgramsNames;
 }

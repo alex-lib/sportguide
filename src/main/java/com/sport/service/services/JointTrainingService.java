@@ -3,7 +3,7 @@ package com.sport.service.services;
 import static com.sport.service.entities.enums.jointtraining.ApprovalStatus.PENDING;
 
 import com.sport.service.bot.TelegramMessageSender;
-import com.sport.service.constants.Constants;
+import com.sport.service.configurations.LocationProperties;
 import com.sport.service.entities.JointTraining;
 import com.sport.service.entities.Subscriber;
 import com.sport.service.entities.enums.common.District;
@@ -49,6 +49,7 @@ public class JointTrainingService {
     private final NotificationCreatorService notificationCreatorService;
     private final TelegramMessageSender sender;
     private final ApplicationEventPublisher events;
+    private final LocationProperties locationProperties;
 
     @Value("${telegram.secondAdminId}")
     private String secondAdminId;
@@ -68,13 +69,13 @@ public class JointTrainingService {
         LocalDate date = dateStr != null && !dateStr.isEmpty() ? LocalDate.parse(dateStr) : null;
         List<SportType> sportTypes = null;
         if (sportTypeRequest != null && !sportTypeRequest.isEmpty()) {
-            sportTypes = sportTypeRequest.stream().map(SportType::valueOf).collect(Collectors.toList());
+            sportTypes =
+                    sportTypeRequest.stream().map(SportType::valueOf).collect(Collectors.toList());
         }
 
         var result = jointTrainingRepository.findWithFilters(district, date, sportTypes, search);
         log.info(
-                "findAll JointTrainings | resolved district={}, date={}, sportTypes={}, search={} |"
-                    + " found={} trainings",
+                "findAll JointTrainings | resolved district={}, date={}, sportTypes={}, search={} | found={} trainings",
                 district,
                 date,
                 sportTypes,
@@ -171,9 +172,11 @@ public class JointTrainingService {
     }
 
     @Transactional
-    @Scheduled(cron = Constants.CRON_DELETE_JOINT_TRAINING, zone = Constants.TIME_ZONE)
+    @Scheduled(
+            cron = "${app.scheduling.joint-training-cleanup-cron}",
+            zone = "${app.location.time-zone}")
     public void deleteJointTrainingByExpiredDate() {
-        ZonedDateTime now = ZonedDateTime.now(ZoneId.of(Constants.TIME_ZONE));
+        ZonedDateTime now = ZonedDateTime.now(ZoneId.of(locationProperties.timeZone()));
         jointTrainingRepository.deleteByDateAndTimeBefore(now.toLocalDate(), now.toLocalTime());
     }
 
@@ -191,8 +194,7 @@ public class JointTrainingService {
         sender.sendMessageWithoutPhoto(sendMessage);
         sender.sendMessageWithoutPhoto(
                 jointTraining.getSubscriber().getId(),
-                "Ваш запрос на создание/обновление совместной тренировки отправлен на проверку"
-                    + " админу");
+                "Ваш запрос на создание/обновление совместной тренировки отправлен на проверку админу");
     }
 
     private InlineKeyboardMarkup createKeyboardToChooseApprovingOptions(Long jointTrainingId) {

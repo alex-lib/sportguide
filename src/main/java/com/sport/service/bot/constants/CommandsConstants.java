@@ -232,4 +232,6 @@ public final class CommandsConstants {
 
     public static final String APP = "app";
     public static final String APP_DESCRIPTION = "Open Sportguide Web App";
+    public static final String APP_MESSAGE = "🚀 Приложение Sportguide";
+    public static final String APP_BUTTON_TEXT = "🚀 Sportguide";
 }

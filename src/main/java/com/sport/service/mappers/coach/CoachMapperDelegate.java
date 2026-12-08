@@ -3,7 +3,6 @@ package com.sport.service.mappers.coach;
 import com.sport.service.entities.Coach;
 import com.sport.service.entities.Place;
 import com.sport.service.entities.Subscriber;
-import com.sport.service.entities.TrainingProgram;
 import com.sport.service.entities.enums.coach.Sex;
 import com.sport.service.entities.enums.common.SportType;
 import com.sport.service.mappers.place.PlaceMapper;
@@ -25,11 +24,7 @@ public abstract class CoachMapperDelegate implements CoachMapper {
 
     @Override
     public Coach coachRequestToCoach(
-            CoachRequest request,
-            String photoUrl,
-            Subscriber subscriber,
-            List<TrainingProgram> trainingPrograms,
-            List<Place> workPlaces) {
+            CoachRequest request, String photoUrl, Subscriber subscriber, List<Place> workPlaces) {
 
         LocalDate dateForSubscriptionToBeCoach =
                 LocalDate.now().plusMonths(request.getMonthsForSubscriptionToBeCoach());
@@ -55,7 +50,6 @@ public abstract class CoachMapperDelegate implements CoachMapper {
                 .createdAt(LocalDate.now())
                 .expiredDateForSubscriptionToBeCoach(dateForSubscriptionToBeCoach)
                 .showInWeb(request.getShowInWeb())
-                .trainingPrograms(trainingPrograms)
                 .build();
     }
 
@@ -75,8 +69,6 @@ public abstract class CoachMapperDelegate implements CoachMapper {
         request.setEducation(coach.getEducation());
         request.setPhoneNumber(coach.getPhoneNumber());
         request.setWorkPlacesNames(coach.getWorkPlaces().stream().map(Place::getName).toList());
-        request.setTrainingProgramsTitles(
-                coach.getTrainingPrograms().stream().map(TrainingProgram::getTitle).toList());
         request.setMonthsForSubscriptionToBeCoach(coach.getMonthsForSubscriptionToBeCoach());
         request.setShowInWeb(coach.getShowInWeb());
         request.setPhotoUrl(coach.getPhotoUrl());
@@ -94,8 +86,6 @@ public abstract class CoachMapperDelegate implements CoachMapper {
             String sexString = SexStringMapper.sexEnumToSexString(coach.getSex());
             List<String> workPlacesName =
                     coach.getWorkPlaces().stream().map(Place::getName).toList();
-            List<String> trainingProgramsTitles =
-                    coach.getTrainingPrograms().stream().map(TrainingProgram::getTitle).toList();
             String telegramUsername = coach.getSubscriber().getUsername();
             String link =
                     String.format(
@@ -122,7 +112,6 @@ public abstract class CoachMapperDelegate implements CoachMapper {
                                                     .getList())
                             .photoUrl(coach.getPhotoUrl())
                             .telegramUsername(link)
-                            .trainingProgramsNames(trainingProgramsTitles)
                             .build());
         }
         return new ListCoachResponse(coachResponses);

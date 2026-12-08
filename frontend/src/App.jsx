@@ -11,7 +11,6 @@ import CatalogEditor from './pages/CatalogEditor.jsx';
 import EventEditor from './pages/EventEditor.jsx';
 import Places from './pages/Places.jsx';
 import JointTrainings from './pages/JointTrainings.jsx';
-import TrainingPrograms from './pages/TrainingPrograms.jsx';
 import Coaches from './pages/Coaches.jsx';
 import CoachProfile from './pages/CoachProfile.jsx';
 import Settings from './pages/Settings.jsx';
@@ -176,7 +175,6 @@ function App() {
             <Route path="/places/:id/edit" element={<CatalogEditor key="places-edit" catalog="places" />} />
             <Route path="/places" element={<Places />} />
             <Route path="/joint-trainings" element={<JointTrainings />} />
-            <Route path="/training-programs" element={<TrainingPrograms />} />
             <Route path="/coaches/new" element={<CatalogEditor key="coaches-new" catalog="coaches" />} />
             <Route path="/coaches/:id/edit" element={<CatalogEditor key="coaches-edit" catalog="coaches" />} />
             <Route path="/coaches" element={<Coaches />} />

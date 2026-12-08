@@ -192,15 +192,6 @@ class ApiService {
     await this.api.delete(`${API_ENDPOINTS.JOINT_TRAININGS}/${id}`);
   }
 
-  // Training Programs
-  async getTrainingPrograms(filter = {}) {
-    const response = await this.api.get(
-      API_ENDPOINTS.TRAINING_PROGRAMS,
-      { params: filter }
-    );
-    return response.data;
-  }
-
   // Coaches
   async getCoaches(filter = {}) {
     const response = await this.api.get(API_ENDPOINTS.COACHES, {

@@ -1,8 +1,8 @@
 package com.sport.service.web.controllers;
 
 import com.sport.service.services.EventService;
-import com.sport.service.web.models.event.EventEditRequest;
-import com.sport.service.web.models.event.EventEditResponse;
+import com.sport.service.web.models.event.EventUpdateRequest;
+import com.sport.service.web.models.event.EventUpdateResponse;
 import com.sport.service.web.models.event.ListEventResponse;
 
 import jakarta.validation.Valid;
@@ -38,14 +38,14 @@ public class EventController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public EventEditResponse getForEditing(@PathVariable Long id) {
+    public EventUpdateResponse getForEditing(@PathVariable Long id) {
         return eventService.getForEditing(id);
     }
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public EventEditResponse update(
-            @PathVariable Long id, @Valid @RequestBody EventEditRequest request) {
+    public EventUpdateResponse update(
+            @PathVariable Long id, @Valid @RequestBody EventUpdateRequest request) {
         return eventService.updateEvent(id, request);
     }
 

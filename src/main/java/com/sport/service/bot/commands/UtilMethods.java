@@ -8,7 +8,6 @@ import org.telegram.telegrambots.meta.api.objects.PhotoSize;
 import org.telegram.telegrambots.meta.bots.AbsSender;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
@@ -28,36 +27,24 @@ public class UtilMethods {
                 bestPhoto.getWidth(),
                 bestPhoto.getHeight(),
                 bestPhoto.getFileSize());
-        return downloadPhoto(absSender, bestPhoto.getFileId(), botToken);
+        return downloadPhotoByFileId(absSender, bestPhoto.getFileId(), botToken);
     }
 
-    public static byte[] downloadPhoto(AbsSender absSender, String fileId, String botToken) {
+    private static byte[] downloadPhotoByFileId(AbsSender absSender, String fileId, String botToken) {
         GetFile getFileMethod = new GetFile();
         getFileMethod.setFileId(fileId);
-        File file;
         try {
-            file = absSender.execute(getFileMethod);
-        } catch (TelegramApiException e) {
-            log.error("Error download photo", e);
-            throw new RuntimeException("Failed to download photo: " + e.getMessage(), e);
-        }
-        String fileUrl = "https://api.telegram.org/file/bot" + botToken + "/" + file.getFilePath();
-        log.info("Downloading photo from: {}", fileUrl);
-        try (InputStream inputStream = new URL(fileUrl).openStream();
-                ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
-            byte[] buffer = new byte[8192];
-            int bytesRead;
-            long totalBytes = 0;
-            while ((bytesRead = inputStream.read(buffer)) != -1) {
-                outputStream.write(buffer, 0, bytesRead);
-                totalBytes += bytesRead;
+            File file = absSender.execute(getFileMethod);
+            String fileUrl = "https://api.telegram.org/file/bot" + botToken + "/" + file.getFilePath();
+            try (InputStream inputStream = new URL(fileUrl).openStream()) {
+                byte[] result = inputStream.readAllBytes();
+                log.info("Successfully downloaded photo: {} bytes", result.length);
+                return result;
             }
-            byte[] result = outputStream.toByteArray();
-            log.info("Successfully downloaded photo: {} bytes", result.length);
-            return result;
-        } catch (IOException e) {
-            log.error("Failed to download photo from URL: {}", fileUrl, e);
-            throw new RuntimeException("Failed to download photo: " + e.getMessage(), e);
+        } catch (TelegramApiException | IOException e) {
+            String failureType = e.getClass().getSimpleName();
+            log.error("Failed to download photo: {}", failureType);
+            throw new RuntimeException("Failed to download photo: " + failureType);
         }
     }
 }

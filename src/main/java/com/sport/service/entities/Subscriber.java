@@ -1,20 +1,22 @@
 package com.sport.service.entities;
 
 import com.sport.service.entities.enums.subscriber.RoleType;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Id;
+
 import jakarta.persistence.Column;
-import jakarta.persistence.OneToMany;
+import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
-import lombok.Getter;
-import lombok.Setter;
-import lombok.NoArgsConstructor;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+
 import lombok.AllArgsConstructor;
-import lombok.ToString;
 import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import lombok.ToString;
 
 import java.util.List;
 
@@ -25,7 +27,7 @@ import java.util.List;
 @Getter
 @Setter
 @Builder
-@ToString(exclude = {"jointTrainings", "payments"})
+@ToString(exclude = {"jointTrainings"})
 public class Subscriber {
 
     @Id
@@ -62,7 +64,4 @@ public class Subscriber {
 
     @OneToMany(mappedBy = "subscriber", fetch = FetchType.LAZY)
     private List<JointTraining> jointTrainings;
-
-    @OneToMany(mappedBy = "subscriber", fetch = FetchType.LAZY)
-    private List<Payment> payments;
 }

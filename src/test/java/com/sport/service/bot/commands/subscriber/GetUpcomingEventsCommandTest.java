@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.sport.service.bot.TelegramMessageSender;
 import com.sport.service.bot.constants.CommandsConstants;
+import com.sport.service.configurations.LocationProperties;
 import com.sport.service.entities.Event;
 import com.sport.service.mappers.event.EventMapper;
 import com.sport.service.repositories.EventRepository;
@@ -40,7 +41,8 @@ class GetUpcomingEventsCommandTest {
                     notifications,
                     mock(ApplicationEventPublisher.class),
                     mock(EventMapper.class),
-                    clock);
+                    clock,
+                    new LocationProperties("Europe/Moscow", 51.694235, 39.227656));
     private final GetUpcomingEventsCommand command =
             new GetUpcomingEventsCommand(service, notifications, sender);
 

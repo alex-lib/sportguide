@@ -20,7 +20,6 @@ import org.telegram.telegrambots.meta.bots.AbsSender;
 @RequiredArgsConstructor
 public class MenuCommand implements IBotCommand {
     private final SubscriberService subscriberService;
-
     private final TelegramMessageSender sender;
 
     @Override

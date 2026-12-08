@@ -11,7 +11,7 @@ import java.net.URI;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-public record EventEditRequest(
+public record EventUpdateRequest(
         @NotNull Long version,
         @NotBlank @Size(max = 255) String name,
         @NotBlank @Size(max = 10000) String description,

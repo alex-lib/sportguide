@@ -29,7 +29,6 @@ class CoachProfileServiceTest {
                     repository,
                     mock(SubscriberService.class),
                     mock(PlaceService.class),
-                    mock(TrainingProgramService.class),
                     mock(MinioService.class),
                     mapper,
                     mock(ApplicationEventPublisher.class),

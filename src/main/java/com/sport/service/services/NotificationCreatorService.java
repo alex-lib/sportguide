@@ -1,5 +1,6 @@
 package com.sport.service.services;
 
+import com.sport.service.configurations.LocationProperties;
 import com.sport.service.dto.WeatherDataAtSpecificHourDto;
 import com.sport.service.entities.Coach;
 import com.sport.service.entities.Event;
@@ -16,6 +17,9 @@ import org.telegram.telegrambots.meta.api.objects.User;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,15 +27,29 @@ import java.util.List;
 @RequiredArgsConstructor
 public class NotificationCreatorService {
     private final TemplateEngine templateEngine;
+    private final LocationProperties locationProperties;
+
+    public String createTrainingProgramQuotaExceededNotification(Instant availableAt) {
+        Context context = new Context();
+        String nextTime =
+                DateTimeFormatter.ofPattern("dd.MM в HH:mm")
+                        .withZone(ZoneId.of(locationProperties.timeZone()))
+                        .format(availableAt);
+        context.setVariable("nextTime", nextTime);
+        return templateEngine.process("training_program_quota_exceeded_notification.txt", context);
+    }
 
     public String createWeatherNotification(TodayWeather weather) {
         Context context = new Context();
 
         context.setVariable("date", weather.getDate());
         context.setVariable("currentDescription", weather.getCurrent().getDescription());
-        context.setVariable("currentTemperature", String.format("%.1f", weather.getCurrent().getTemperature()));
-        context.setVariable("maxTemperature", String.format("%.1f", weather.getDaily().getMaxTemperature()));
-        context.setVariable("minTemperature", String.format("%.1f", weather.getDaily().getMinTemperature()));
+        context.setVariable(
+                "currentTemperature", String.format("%.1f", weather.getCurrent().getTemperature()));
+        context.setVariable(
+                "maxTemperature", String.format("%.1f", weather.getDaily().getMaxTemperature()));
+        context.setVariable(
+                "minTemperature", String.format("%.1f", weather.getDaily().getMinTemperature()));
 
         List<WeatherDataAtSpecificHourDto> weatherHourlyInfo = new ArrayList<>();
         for (int i = 9; i <= 21; i = i + 3) {

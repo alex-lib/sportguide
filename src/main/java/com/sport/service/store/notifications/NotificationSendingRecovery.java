@@ -37,7 +37,10 @@ public class NotificationSendingRecovery {
         scheduler.schedule(this::continueToSendInterruptedNotifications, Instant.now());
     }
 
-    @Scheduled(fixedDelay = 30_000, initialDelay = 30_000, scheduler = "notificationRetryScheduler")
+    @Scheduled(
+            fixedDelayString = "${app.scheduling.notification-retry-delay-ms}",
+            initialDelayString = "${app.scheduling.notification-retry-initial-delay-ms}",
+            scheduler = "notificationRetryScheduler")
     public void continueToSendInterruptedNotifications() {
         try (var keys =
                 notificationRedisTemplate.scan(

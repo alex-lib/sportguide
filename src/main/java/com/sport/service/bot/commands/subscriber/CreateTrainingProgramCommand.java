@@ -3,14 +3,14 @@ package com.sport.service.bot.commands.subscriber;
 import com.sport.service.bot.TelegramMessageSender;
 import com.sport.service.bot.commands.interfaces.TextProcessable;
 import com.sport.service.bot.constants.CommandsConstants;
-import com.sport.service.store.commands.CommandStateStore;
-import com.sport.service.services.ai.TrainingGenerationService;
 import com.sport.service.exceptions.AiQuotaExceededException;
-import com.sport.service.constants.Constants;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
+import com.sport.service.services.NotificationCreatorService;
+import com.sport.service.services.ai.TrainingGenerationService;
+import com.sport.service.store.commands.CommandStateStore;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.extensions.bots.commandbot.commands.IBotCommand;
 import org.telegram.telegrambots.meta.api.objects.Message;
@@ -24,6 +24,7 @@ public class CreateTrainingProgramCommand implements IBotCommand, TextProcessabl
     private final TelegramMessageSender sender;
     private final CommandStateStore commandStateStore;
     private final TrainingGenerationService trainingGenerationService;
+    private final NotificationCreatorService notificationCreatorService;
 
     @Override
     public String getCommandIdentifier() {
@@ -73,10 +74,10 @@ public class CreateTrainingProgramCommand implements IBotCommand, TextProcessabl
             String trainingProgram = trainingGenerationService.generate(userId, text);
             sender.sendMessageWithoutPhoto(chatId, trainingProgram);
         } catch (AiQuotaExceededException e) {
-            String nextTime = DateTimeFormatter.ofPattern("dd.MM в HH:mm")
-                    .withZone(ZoneId.of(Constants.TIME_ZONE)).format(e.getAvailableAt());
-            sender.sendMessageWithoutPhoto(chatId, "Вы уже использовали ИИ-тренера. Следующая тренировка доступна "
-                    + nextTime + " (МСК).");
+            sender.sendMessageWithoutPhoto(
+                    chatId,
+                    notificationCreatorService.createTrainingProgramQuotaExceededNotification(
+                            e.getAvailableAt()));
         } catch (IllegalArgumentException e) {
             sender.sendMessageWithoutPhoto(chatId, e.getMessage());
         } catch (Exception e) {

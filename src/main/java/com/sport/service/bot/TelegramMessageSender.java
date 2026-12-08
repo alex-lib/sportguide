@@ -69,8 +69,7 @@ public class TelegramMessageSender {
     }
 
     public void sendMessageWithoutPhoto(Long userId, String message) {
-        SendMessage sendMessage =
-                SendMessage.builder().chatId(userId).text(message).parseMode("HTML").build();
+        SendMessage sendMessage = SendMessage.builder().chatId(userId).text(message).parseMode("HTML").build();
         try {
             getBot().execute(sendMessage);
         } catch (TelegramApiException e) {

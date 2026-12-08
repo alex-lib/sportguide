@@ -1,7 +1,9 @@
 package com.sport.service.bot.commands.subscriber;
 
 import com.sport.service.bot.constants.CommandsConstants;
+
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.extensions.bots.commandbot.commands.IBotCommand;
@@ -32,23 +34,20 @@ public class AppCommand implements IBotCommand {
     }
 
     @Override
-    public void processMessage(
-            AbsSender absSender,
-            Message message,
-            String[] arguments
-    ) {
+    public void processMessage(AbsSender absSender, Message message, String[] arguments) {
         Long userId = message.getFrom().getId();
 
         log.info("Call command app by userId={}", userId);
 
         SendMessage answer = new SendMessage();
         answer.setChatId(message.getChatId());
-        answer.setText("🚀 Приложение Sportguide");
+        answer.setText(CommandsConstants.APP_MESSAGE);
 
-        InlineKeyboardButton webAppButton = InlineKeyboardButton.builder()
-                .text("🚀 Sportguide")
-                .webApp(new WebAppInfo(webappUrl))
-                .build();
+        InlineKeyboardButton webAppButton =
+                InlineKeyboardButton.builder()
+                        .text(CommandsConstants.APP_BUTTON_TEXT)
+                        .webApp(new WebAppInfo(webappUrl))
+                        .build();
 
         InlineKeyboardMarkup keyboard = new InlineKeyboardMarkup();
         keyboard.setKeyboard(List.of(List.of(webAppButton)));

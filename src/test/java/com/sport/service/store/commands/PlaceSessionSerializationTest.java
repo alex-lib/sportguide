@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 
-import com.sport.service.configurations.RedisBotCommandSessionConfiguration;
+import com.sport.service.configurations.RedisConfiguration;
 import com.sport.service.dto.PlaceDto;
 import com.sport.service.entities.enums.common.District;
 import com.sport.service.entities.enums.place.PlaceType;
@@ -24,7 +24,7 @@ class PlaceSessionSerializationTest {
     @SuppressWarnings("unchecked")
     private final RedisSerializer<Object> serializer =
             (RedisSerializer<Object>)
-                    new RedisBotCommandSessionConfiguration()
+                    new RedisConfiguration()
                             .botCommandSessionRedisTemplate(mock(RedisConnectionFactory.class))
                             .getValueSerializer();
 

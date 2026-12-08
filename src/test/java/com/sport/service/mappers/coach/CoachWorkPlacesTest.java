@@ -26,7 +26,6 @@ import com.sport.service.services.CoachService;
 import com.sport.service.services.NotificationCreatorService;
 import com.sport.service.services.PlaceService;
 import com.sport.service.services.SubscriberService;
-import com.sport.service.services.TrainingProgramService;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.ResourceLock;
@@ -80,7 +79,6 @@ class CoachWorkPlacesTest {
                         repository,
                         subscribers,
                         places,
-                        mock(TrainingProgramService.class),
                         minio,
                         mapper,
                         mock(ApplicationEventPublisher.class),
@@ -107,7 +105,6 @@ class CoachWorkPlacesTest {
                 () -> assertEquals(dto.getShowInWeb(), saved.getShowInWeb()),
                 () -> assertSame(subscriber, saved.getSubscriber()),
                 () -> assertEquals(List.of(place), saved.getWorkPlaces()),
-                () -> assertTrue(saved.getTrainingPrograms().isEmpty()),
                 () -> assertEquals(today, saved.getCreatedAt()),
                 () ->
                         assertEquals(
@@ -132,9 +129,7 @@ class CoachWorkPlacesTest {
 
         var request = mapper.coachToRequest(original);
         assertTrue(request.isClassificationValid());
-        var edited =
-                mapper.coachRequestToCoach(
-                        request, null, original.getSubscriber(), List.of(), List.of());
+        var edited = mapper.coachRequestToCoach(request, null, original.getSubscriber(), List.of());
         var response = mapper.listCoachToListCoachResponse(List.of(edited)).getList().getFirst();
 
         assertEquals(original.getSportTypes(), edited.getSportTypes());

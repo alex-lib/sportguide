@@ -8,7 +8,6 @@ Telegram Web App frontend for SportGuide application.
 - 📅 Events listing and viewing
 - 📍 Sports places with photos and details
 - 👥 Joint trainings (create, edit, delete)
-- 📋 Training programs
 - 👨‍🏫 Coaches directory
 - 📱 Responsive design following Telegram design guidelines
 
@@ -117,7 +116,6 @@ The frontend communicates with the backend API:
 - `POST /api/joint-trainings` - Create joint training
 - `PUT /api/joint-trainings/:id` - Update joint training
 - `DELETE /api/joint-trainings/:id` - Delete joint training
-- `GET /api/training-programs` - Get training programs
 - `GET /api/coaches` - Get coaches
 
 ## Development

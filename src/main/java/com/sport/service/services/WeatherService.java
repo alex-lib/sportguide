@@ -1,11 +1,13 @@
 package com.sport.service.services;
 
-import com.sport.service.constants.Constants;
 import com.sport.service.entities.TodayWeather;
 import com.sport.service.store.notifications.Notification.NotificationType;
+
 import feign.FeignException;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -20,7 +22,7 @@ public class WeatherService {
     private final NotificationPreferenceService preferences;
     private final NotificationCreatorService notificationCreatorService;
 
-    @Scheduled(cron = Constants.CRON_SEND_WEATHER, zone = Constants.TIME_ZONE)
+    @Scheduled(cron = "${app.scheduling.weather-cron}", zone = "${app.location.time-zone}")
     public void createWeatherNotification() {
         try {
             TodayWeather weather = openMeteoClientService.getTodayWeather();
