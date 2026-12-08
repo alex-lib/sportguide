@@ -30,26 +30,18 @@ public final class CommandsConstants {
     public static final String GET_NOTIFICATIONS_DESCRIPTION = "Enable all notification categories";
     public static final String GET_NOTIFICATIONS_START_TEXT =
             """
-🔔 <b>Все уведомления включены!</b>
-
-Вы будете получать прогноз погоды и уведомления о новых событиях, местах, тренерах и совместных тренировках.
+🔔 <b>Все уведомления включены!</b> 🔔 
 
 ⚙️ Получение отдельных видов уведомлений можно настроить в приложении: /app → «Настройки» → «Уведомления в Telegram».
-
-Сообщения администратора приходят независимо от настроек уведомлений.
 """;
     public static final String STOP_NOTIFICATIONS = "stop_notifications";
     public static final String STOP_NOTIFICATIONS_DESCRIPTION =
             "Disable all optional notification categories";
     public static final String STOP_NOTIFICATIONS_STOP_TEXT =
             """
-🔕 <b>Все уведомления отключены.</b>
-
-Прогноз погоды и уведомления о новых событиях, местах, тренерах и совместных тренировках больше не будут приходить.
+🔕 <b>Все уведомления отключены!</b> 🔕
 
 ⚙️ Если хотите получать только некоторые виды уведомлений, включите их в приложении: /app → «Настройки» → «Уведомления в Telegram».
-
-Сообщения администратора продолжат приходить независимо от этих настроек.
 """;
 
     public static final String SUPPORT_PROJECT = "support_project";
