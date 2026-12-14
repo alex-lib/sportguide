@@ -99,12 +99,15 @@ try {
   await waitForPlaceCount(45);
   assert.ok(await page.locator('.sport-cluster').count() > 0);
   const markerCount = await marker.count();
+  // At zoom 14 these points are ~19 px apart, so every second pin fits.
+  assert.equal(markerCount, 23);
   assert.equal(requests.at(-1).page, undefined);
   const markerBefore = await page.locator('.leaflet-marker-icon').first().getAttribute('style');
   await page.locator('.leaflet-control-zoom-in').click();
   await page.waitForFunction(before => document.querySelector('.leaflet-marker-icon').getAttribute('style') !== before, markerBefore);
   await page.waitForFunction(n => document.querySelectorAll('.sport-marker').length > n, markerCount);
   await waitForPlaceCount(45);
+  assert.equal(await marker.count(), 45, 'At zoom 15 all pins are ~38 px apart and should be separate');
   await page.locator('.leaflet-control-zoom-out').click();
   const zoomButton = await page.locator('.leaflet-bottom.leaflet-right .leaflet-control-zoom-in').boundingBox();
   assert.ok(zoomButton.width >= 44 && zoomButton.height >= 44);
