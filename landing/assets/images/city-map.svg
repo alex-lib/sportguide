@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="920" viewBox="0 0 1600 920" fill="none">
+  <defs>
+    <pattern id="blocks" width="328" height="252" patternUnits="userSpaceOnUse" patternTransform="rotate(-23)">
+      <g stroke="#78c9af" stroke-width="1.8" opacity=".55">
+        <path d="M0 0H328V252H0ZM0 71H328M0 185H219V252M64 71V185M125 0V71M174 71V185M260 0V128H64M0 222H143V185M303 71V252M218 128V185M98 71V128"/>
+        <path d="M25 0V71M125 34H260M174 104H260M260 128V252M103 128V185M0 103H64" opacity=".6"/>
+      </g>
+      <path d="M0 0H328M0 0V252M174 71V185H0" stroke="#90d5bb" stroke-width="5"/>
+      <path d="M7 79H55V96H7ZM185 78H250V98H185ZM153 195H208V242H153ZM32 9H116V62H32Z" fill="#65c495" opacity=".45"/>
+    </pattern>
+    <pattern id="old-town" width="210" height="166" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+      <path d="M0 0H210V166H0ZM0 58H210M0 124H128V166M50 0V166M128 0V58M88 58V124M170 58V166" stroke="#7abfa9" stroke-width="2"/>
+      <path d="M0 58H210M50 0V166" stroke="#7abfa9" stroke-width="4"/>
+      <path d="M100 70h56v42h-56Z" fill="#60c5a7" opacity=".5"/>
+    </pattern>
+    <g id="pin" stroke="#8ffcd5" stroke-width="4">
+      <path d="M0 0C-8-10-33-36-33-57a33 33 0 1 1 66 0C33-36 8-10 0 0Z" fill="#073c3c"/>
+      <circle cy="-57" r="11"/>
+    </g>
+    <path id="river" d="M1260-170C940 106 1465 39 1124 294 883 473 916 312 788 626 728 772 490 732 509 1080"/>
+    <path id="artery" d="M-50 790 318 561Q396 520 520 521L836 504 1281 447Q1378 435 1494 332L1685 178M1443-70 1450 39Q1451 90 1403 102L872 220Q823 230 800 283L670 591 559 928"/>
+  </defs>
+  <rect width="1600" height="920" fill="url(#blocks)"/>
+  <path d="M1197-40C1034 143 1495 133 1023 357L816 534 542 928H1600V-40Z" fill="#073c3c"/>
+  <path d="M1197-40C1034 143 1495 133 1023 357L816 534 542 928H1600V-40Z" fill="url(#old-town)"/>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <use href="#river" stroke="#073c3c" stroke-width="145"/>
+    <use href="#river" stroke="#64ccd1" stroke-width="122"/>
+    <use href="#river" stroke="#3b95ab" stroke-width="115"/>
+    <use href="#artery" stroke="#073c3c" stroke-width="18"/>
+    <use href="#artery" stroke="#a8e0cb" stroke-width="9"/>
+    <path d="M243 859 508 748 647 788 836 679 864 562 825 493 927 366 863 299 787 311 844 185 998 151 1109 210 1391 83" stroke="#a8ffcb" stroke-width="5" stroke-dasharray="9 13"/>
+    <circle cx="243" cy="859" r="13" fill="#91ebc4" stroke="#073c3c" stroke-width="5"/>
+    <use href="#pin" x="836" y="679"/>
+    <use href="#pin" x="787" y="311"/>
+    <use href="#pin" x="1391" y="101"/>
+  </g>
+</svg>
