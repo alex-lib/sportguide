@@ -84,3 +84,6 @@ jobs:
             fi
 
             bash deploy/static/publish.sh deploy
+
+            # Remove unused images only after all deployment checks have passed.
+            docker image prune -a -f
