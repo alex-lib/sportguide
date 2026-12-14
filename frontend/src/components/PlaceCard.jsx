@@ -10,6 +10,7 @@ const PlaceCard = ({ place, onShowMap, children, ...props }) => {
   const outdoor = place.outdoor === 'true' || /улиц/i.test(place.outdoor || '');
   const { location } = useUserLocation();
   const point = placeMap(place.coordinates);
+  const canShowMap = point && onShowMap;
   const website = place.webSite && place.webSite !== '-' && place.webSite;
   return (
     <Card {...props}>
@@ -40,11 +41,11 @@ const PlaceCard = ({ place, onShowMap, children, ...props }) => {
 
       {place.description && <CardText className="place-summary">{place.description}</CardText>}
 
-      {(point || website) && (
+      {(canShowMap || website) && (
         <>
           <Divider />
           <CardActions>
-            {point && (
+            {canShowMap && (
               <Button size="sm" fullWidth data-tour="place-map" onClick={onShowMap}>
                 На карте
               </Button>

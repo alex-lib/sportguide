@@ -40,16 +40,15 @@ try {
   const canvas = page.locator('.map-vector canvas');
   await canvas.waitFor();
   await page.locator('[data-style="mint"]').waitFor();
-  const info = page.getByRole('button', { name: 'Источники карты' });
-  const credits = page.locator('.map-credits');
-  assert.equal(await credits.getByRole('link').count(), 3);
-  await credits.waitFor({ state: 'hidden' });
-  assert.equal(await info.getAttribute('aria-expanded'), 'false');
+  const checkMapControls = async () => {
+    assert.equal(await page.getByRole('button', { name: 'Источники карты' }).count(), 0);
+    assert.equal(await page.locator('.map-container').getByText(/OpenFreeMap|OpenMapTiles|OpenStreetMap/).count(), 0);
+    assert.equal(await page.locator('.map-container .map-locate').count(), 1);
+  };
+  await checkMapControls();
+  await page.waitForTimeout(process.env.LIVE_MAP ? 3000 : 500);
   await page.screenshot({ path: '/tmp/sg-mint.png' });
-  await info.click();
-  await credits.waitFor();
   await page.locator('.leaflet-control-zoom-in').click();
-  await credits.waitFor({ state: 'hidden' });
   await page.locator('.sport-marker').click();
   const popup = page.locator('.leaflet-popup-content');
   await popup.waitFor();
@@ -59,6 +58,7 @@ try {
   const original = await canvas.elementHandle();
   await telegramTheme('#111111');
   await page.locator('[data-style="midnight"]').waitFor();
+  await checkMapControls();
   await page.waitForTimeout(700);
   assert.ok(await popup.isVisible());
   assert.ok(await original.evaluate(el => el.isConnected));
@@ -87,8 +87,7 @@ try {
   vectorFailed = true;
   await open();
   await page.locator('.map-raster').first().waitFor({ state: 'attached' });
-  assert.equal(await info.count(), 0);
-  assert.equal(await credits.getByRole('link').getAttribute('href'), 'https://www.openstreetmap.org/copyright');
+  await checkMapControls();
   await page.locator('.sport-marker').click();
   await popup.waitFor();
   assert.deepEqual(errors, []);

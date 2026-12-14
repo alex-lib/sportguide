@@ -7,7 +7,7 @@ const sdk = await readFile(new URL('../node_modules/@twa-dev/sdk/dist/telegram-w
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const tile = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==', 'base64');
 const places = [
-  { id: 173, name: 'HYDRA GYM', address: 'ул. Бакунина, 45А', coordinates: 'https://maps.google.com/?q=51.671105,39.185911' },
+  { id: 173, name: 'HYDRA GYM', address: 'ул. Бакунина, 45А', coordinates: 'https://maps.google.com/?q=51.671105,39.185911', webSite: 'https://gym.example/' },
   { id: 174, name: 'Второй зал', address: 'Другой адрес', coordinates: 'https://maps.google.com/?q=51.7,39.3' },
   { id: 175, name: 'Без координат', coordinates: 'Координаты места не указаны' },
 ];
@@ -94,7 +94,9 @@ try {
     await popup.getByRole('button', { name: 'Открыть карточку' }).click();
     const card = page.getByRole('dialog', { name: 'Карточка места' });
     assert.equal(await card.locator('.card-title').innerText(), place.name);
-    await card.getByRole('button', { name: 'На карте', exact: true }).click();
+    assert.equal(await card.getByRole('button', { name: 'На карте', exact: true }).count(), 0);
+    if (place.webSite) assert.equal(await card.getByRole('link', { name: 'Сайт' }).getAttribute('href'), place.webSite);
+    await card.getByRole('button', { name: 'Вернуться к карте' }).click();
     await card.waitFor({ state: 'hidden' });
     assert.equal(await chooser.count(), 0);
     assert.ok(await popup.isVisible());

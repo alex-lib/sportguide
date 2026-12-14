@@ -108,7 +108,7 @@ const MapView = ({ places, focusNearby = false, loading = false, error, onRetry 
       </div>
       <Sheet open={Boolean(selected)} title="Карточка места" onClose={back}
         footer={<Button fullWidth onClick={back}>Вернуться к карте</Button>}>
-        {selected && <PlaceCard place={selected} onShowMap={back} tabIndex={0} />}
+        {selected && <PlaceCard place={selected} tabIndex={0} />}
       </Sheet>
       <MapLinks coordinates={mapCoordinates} onClose={back} />
     </Modal>
