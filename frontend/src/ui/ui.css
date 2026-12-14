@@ -1006,6 +1006,7 @@
   padding-bottom: max(18px, env(safe-area-inset-bottom));
 }
 .map-container {
+  isolation: isolate;
   flex: 1;
   min-height: 0;
   border-radius: 12px;
@@ -1267,3 +1268,32 @@
 @media (prefers-reduced-motion: reduce) {
   .btn, .filter-chip, .tile, .tab, .sheet, .scrim, .skel, .boot-bar, .tour-tooltip { animation: none; transition: none; }
 }
+
+/* External map chooser and place pins */
+.map-options { display: grid; gap: 8px; margin-top: 12px; }
+.map-options .btn { justify-content: space-between; min-height: 48px; }
+.map-container .place-popup .leaflet-popup-content-wrapper,
+.map-container .place-popup .leaflet-popup-tip {
+  background: var(--surface);
+  color: var(--label);
+}
+.map-container .place-popup .leaflet-popup-content {
+  max-width: calc(100vw - 96px);
+  margin: 18px 14px 14px;
+  font: 14px/1.4 system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+.place-popup-venues {
+  display: grid;
+  gap: 8px;
+  max-height: min(42vh, 320px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-bottom: 8px;
+}
+.place-popup-venues strong { padding-right: 14px; font-size: 16px; }
+.place-popup-venues > span { color: var(--label-2); }
+.place-popup-venues .btn { font-size: 14px; padding-inline: 10px; }
+.place-popup-venues .btn > span { flex: 1; text-align: left; }
+.place-popup-venues small { display: block; font-weight: 500; }
+.place-popup .leaflet-popup-content > .btn { font-size: 14px; padding-inline: 8px; }

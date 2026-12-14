@@ -1,0 +1,58 @@
+import CatalogPhoto from './CatalogPhoto.jsx';
+import { Card, CardTitle, CardText, PhotoPlaceholder, CardActions, Divider } from '../ui/Card.jsx';
+import { Pill, MetaLine } from '../ui/Pills.jsx';
+import Button from '../ui/Button.jsx';
+import { placeMap } from '../utils/placeMap.js';
+
+const PlaceCard = ({ place, chooseMap, children, ...props }) => {
+  const outdoor = place.outdoor === 'true' || /улиц/i.test(place.outdoor || '');
+  const point = placeMap(place.coordinates);
+  const website = place.webSite && place.webSite !== '-' && place.webSite;
+  return (
+    <Card {...props}>
+      <CatalogPhoto catalog="places" photoUrl={place.photoUrl} className="card-photo" alt={place.name} fallback={<PhotoPlaceholder icon="building-2" />} />
+
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+        <div style={{ flex: 1 }}>
+          {place.placeType && <p className="place-category">{place.placeType}</p>}
+          <CardTitle>{place.name}</CardTitle>
+        </div>
+        <Pill tone="brand" icon={outdoor ? 'land-plot' : 'building'}>
+          {outdoor ? 'Улица' : 'Зал'}
+        </Pill>
+      </div>
+
+      {(place.address || place.district) && (
+        <MetaLine>
+          <span className="place-address">
+            {place.address && <span>{place.address}</span>}
+            {place.district && <span>{place.district}</span>}
+          </span>
+        </MetaLine>
+      )}
+
+      {place.description && <CardText className="place-summary">{place.description}</CardText>}
+
+      {(point || website) && (
+        <>
+          <Divider />
+          <CardActions>
+            {point && (
+              <Button size="sm" fullWidth data-tour="place-map" aria-haspopup="dialog" onClick={() => chooseMap(place.coordinates)}>
+                На карте
+              </Button>
+            )}
+            {website && (
+              <Button href={website} target="_blank" rel="noopener noreferrer" variant="warm" size="sm" fullWidth data-tour="place-website">
+                Сайт
+              </Button>
+            )}
+          </CardActions>
+        </>
+      )}
+      {children}
+    </Card>
+  );
+};
+
+export default PlaceCard;

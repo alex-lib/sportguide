@@ -47,6 +47,14 @@ try {
   assert.equal(await cards.count(), 20);
   assert.equal(await page.locator('.page-header .eyebrow').count(), 0);
   assert.equal(requests.every(r => r.page === '0' && r.size === '20'), true);
+  await cards.first().getByRole('button', { name: 'На карте', exact: true }).click();
+  const chooser = page.getByRole('dialog', { name: 'Выберите карту' });
+  await chooser.waitFor();
+  assert.equal(await chooser.getByRole('link').count(), 3);
+  assert.equal(await chooser.getByRole('link', { name: 'Google Maps' }).getAttribute('href'), places[0].coordinates);
+  assert.equal(await chooser.getByRole('link', { name: '2ГИС' }).getAttribute('href'), 'https://2gis.ru/geo/39.2,51.65');
+  await page.evaluate(() => window.Telegram.WebView.receiveEvent('back_button_pressed'));
+  await chooser.waitFor({ state: 'hidden' });
   await page.evaluate(() => window.scrollTo(0, 600));
   await page.waitForTimeout(150);
   const toolbar = await page.locator('.filter-toolbar').boundingBox();
@@ -70,7 +78,7 @@ try {
   await page.waitForFunction(before => document.querySelector('.leaflet-marker-icon').getAttribute('style') !== before, markerBefore);
   await page.waitForTimeout(300);
   await page.locator('.leaflet-control-zoom-out').click();
-  const zoomButton = await page.locator('.leaflet-control-zoom-in').boundingBox();
+  const zoomButton = await page.locator('.leaflet-bottom.leaflet-right .leaflet-control-zoom-in').boundingBox();
   assert.ok(zoomButton.width >= 44 && zoomButton.height >= 44);
   for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 600 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
     await page.setViewportSize(viewport);

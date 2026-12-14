@@ -1,36 +1,29 @@
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { apiService } from '../services/api.js';
 import { CatalogActions, useCatalogPermissions } from '../components/CatalogAdmin.jsx';
-import CatalogPhoto from '../components/CatalogPhoto.jsx';
+import PlaceCard from '../components/PlaceCard.jsx';
+import MapLinks from '../ui/MapLinks.jsx';
+import { usePlaceMap } from '../ui/usePlaceMap.js';
 import FilterPanel from '../components/FilterPanel.jsx';
 import { DISTRICTS, SUBDISTRICTS, PLACE_TYPES, OUTDOOR_OPTIONS } from '../constants/filters.js';
 import {
   Page,
   PageHeader,
   IconButton,
-  Card,
-  CardTitle,
-  CardText,
-  PhotoPlaceholder,
-  Pill,
-  MetaLine,
   Button,
-  CardActions,
-  Divider,
   EmptyState,
   ErrorBanner,
   SkeletonList,
   MapView,
 } from '../ui';
 
-const isOutdoor = (place) => place.outdoor === 'true' || /улиц/i.test(place.outdoor || '');
-
 const Places = () => {
   const canManage = useCatalogPermissions('places');
   const [places, setPlaces] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [mapOpen, setMapOpen] = useState(false);
+  const { map, openMap, mapCoordinates, chooseMap, back } = usePlaceMap();
+  const mapOpen = Boolean(map);
   const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [mapPlaces, setMapPlaces] = useState([]);
@@ -130,7 +123,7 @@ const Places = () => {
     <>
       <PageHeader
         title="Места"
-        action={<IconButton className="glass-icon" icon="map" label="Карта" onClick={() => setMapOpen(true)} data-tour="places-map-btn" />}
+        action={<IconButton className="glass-icon" icon="map" label="Карта" onClick={() => openMap()} data-tour="places-map-btn" />}
       />
       <Page>
         {canManage && <Button to="/places/new" fullWidth className="catalog-create">Добавить место</Button>}
@@ -164,43 +157,9 @@ const Places = () => {
         ) : !error && (
           <div className="catalog-grid" data-tour="places-list">
             {places.map((place, index) => (
-              <Card key={place.id || index} first={index === 0} data-tour="place-card">
-                <CatalogPhoto catalog="places" photoUrl={place.photoUrl} className="card-photo" alt={place.name} fallback={<PhotoPlaceholder icon="building-2" />} />
-
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
-                  <div style={{ flex: 1 }}>
-                    {place.placeType && <p className="place-category">{place.placeType}</p>}
-                    <CardTitle>{place.name}</CardTitle>
-                  </div>
-                  <Pill tone="brand" icon={isOutdoor(place) ? 'land-plot' : 'building'}>
-                    {isOutdoor(place) ? 'Улица' : 'Зал'}
-                  </Pill>
-                </div>
-
-                {(place.address || place.district) && (
-                  <MetaLine>
-                    <span className="place-address">
-                      {place.address && <span>{place.address}</span>}
-                      {place.district && <span>{place.district}</span>}
-                    </span>
-                  </MetaLine>
-                )}
-
-                {place.description && <CardText className="place-summary">{place.description}</CardText>}
-
-                <Divider />
-                <CardActions>
-                  <Button href={place.coordinates} target="_blank" rel="noopener noreferrer" size="sm" fullWidth data-tour="place-map">
-                    На карте
-                  </Button>
-                  {place.webSite && place.webSite !== '-' && (
-                    <Button href={place.webSite} target="_blank" rel="noopener noreferrer" variant="warm" size="sm" fullWidth data-tour="place-website">
-                      Сайт
-                    </Button>
-                  )}
-                </CardActions>
+              <PlaceCard place={place} chooseMap={chooseMap} key={place.id || index} first={index === 0} data-tour="place-card">
                 {canManage && <CatalogActions catalog="places" item={place} onDeleted={loadPlaces} />}
-              </Card>
+              </PlaceCard>
             ))}
           </div>
         )}
@@ -214,8 +173,9 @@ const Places = () => {
           </nav>
         )}
       </Page>
-      <MapView places={mapPlaces} open={mapOpen} onClose={() => setMapOpen(false)}
-        loading={mapLoading} error={mapError} onRetry={() => setMapAttempt(value => value + 1)} />
+      {!mapOpen && <MapLinks coordinates={mapCoordinates} onClose={back} />}
+      {mapOpen && <MapView places={mapPlaces}
+        loading={mapLoading} error={mapError} onRetry={() => setMapAttempt(value => value + 1)} />}
     </>
   );
 };
