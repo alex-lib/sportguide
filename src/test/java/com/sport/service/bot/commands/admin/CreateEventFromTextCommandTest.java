@@ -3,6 +3,7 @@ package com.sport.service.bot.commands.admin;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -12,6 +13,7 @@ import com.sport.service.bot.commands.menu.AdminMenu;
 import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.bot.constants.MenuConstants;
 import com.sport.service.dto.EventDto;
+import com.sport.service.exceptions.IncompleteEventTextException;
 import com.sport.service.mappers.ButtonToCommandMapper;
 import com.sport.service.services.EventService;
 import com.sport.service.services.NotificationCreatorService;
@@ -28,9 +30,10 @@ import org.telegram.telegrambots.meta.api.objects.User;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.ReplyKeyboardMarkup;
 
 import java.util.List;
+import java.util.Map;
 
 class CreateEventFromTextCommandTest {
-    private static final String TEXT = "Событие 8 и 10 декабря, парк Танаис, 11:00";
+    private static final String TEXT = "Событие с 8 по 10 декабря, парк Танаис, 11:00";
     private final CommandStateStore state = mock(CommandStateStore.class);
     private final TelegramMessageSender sender = mock(TelegramMessageSender.class);
     private final SubscriberService subscribers = mock(SubscriberService.class);
@@ -95,6 +98,18 @@ class CreateEventFromTextCommandTest {
         command.processTextInput(null, message(TEXT));
         verifyNoInteractions(events);
         verify(sender).sendMessageWithoutPhoto(10L, CommandsConstants.EVENT_FROM_TEXT_INVALID);
+    }
+
+    @Test
+    void missingFieldsAreReportedAndSessionStaysOpenWithoutSaving() {
+        var missing = Map.of(1, List.of("address", "district"));
+        when(extraction.extract(TEXT)).thenThrow(new IncompleteEventTextException(missing));
+        when(notifications.createEventsFromTextMissingFields(missing))
+                .thenReturn("Не хватает: адрес, район");
+        command.processTextInput(null, message(TEXT));
+        verify(sender).sendMessageWithoutPhoto(10L, "Не хватает: адрес, район");
+        verifyNoInteractions(events);
+        verify(state, never()).clearCurrentCommand(10L);
     }
 
     @Test

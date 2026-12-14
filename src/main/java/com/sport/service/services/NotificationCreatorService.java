@@ -1,5 +1,6 @@
 package com.sport.service.services;
 
+import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.configurations.LocationProperties;
 import com.sport.service.dto.WeatherDataAtSpecificHourDto;
 import com.sport.service.entities.Coach;
@@ -22,6 +23,8 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -97,6 +100,26 @@ public class NotificationCreatorService {
         context.setVariable("created", created);
         context.setVariable("skipped", skipped);
         return templateEngine.process("events_from_text_result.txt", context);
+    }
+
+    public String createEventsFromTextMissingFields(Map<Integer, List<String>> missingFields) {
+        String details =
+                missingFields.entrySet().stream()
+                        .map(
+                                entry ->
+                                        CommandsConstants.EVENT_FROM_TEXT_MISSING_ITEM.formatted(
+                                                entry.getKey(),
+                                                entry.getValue().stream()
+                                                        .map(
+                                                                CommandsConstants
+                                                                                .EVENT_FROM_TEXT_FIELD_LABELS
+                                                                        ::get)
+                                                        .collect(Collectors.joining(", "))))
+                        .collect(Collectors.joining("\n"));
+        Context context = new Context();
+        context.setVariable("missingFields", HtmlUtils.htmlEscape(details, "UTF-8"));
+        context.setVariable("cancelCommand", CommandsConstants.CANCEL_COMMAND);
+        return templateEngine.process("events_from_text_missing_fields.txt", context);
     }
 
     public String createSubscriberSentMessageToAdminNotification(String text, User user) {

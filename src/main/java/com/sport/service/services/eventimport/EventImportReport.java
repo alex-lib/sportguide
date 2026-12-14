@@ -86,7 +86,8 @@ public final class EventImportReport {
                 .forEach(
                         code -> {
                             String escaped =
-                                    HtmlUtils.htmlEscape(new String(Character.toChars(code)));
+                                    HtmlUtils.htmlEscape(
+                                            new String(Character.toChars(code)), "UTF-8");
                             if (chunk.length() + escaped.length() > 3500) {
                                 parts.add(chunk.toString());
                                 chunk.setLength(0);

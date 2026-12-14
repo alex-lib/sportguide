@@ -13,6 +13,7 @@ import com.sport.service.configurations.LocationProperties;
 import com.sport.service.dto.EventDto;
 import com.sport.service.entities.Place;
 import com.sport.service.entities.enums.common.District;
+import com.sport.service.exceptions.IncompleteEventTextException;
 import com.sport.service.repositories.PlaceRepository;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -29,8 +30,8 @@ import java.util.function.Function;
 
 class EventFromTextServiceTest {
     private static final String SOURCE =
-            "Групповые занятия по скандинавской ходьбе. Парк Танаис. 8 и 10 декабря в 11:00. Вход"
-                    + " свободный.";
+            "Групповые занятия по скандинавской ходьбе. Парк Танаис. с 8 по 10 декабря в 11:00."
+                + " Вход свободный.";
     private static final String JSON =
             """
             [{"name":"Скандинавская ходьба", "description":"Вход свободный. Занятия с нуля.",
@@ -79,7 +80,7 @@ class EventFromTextServiceTest {
                 .contains(
                         "2026-12-01",
                         "Europe/Moscow",
-                        "«8 и 10 декабря» означает диапазон",
+                        "«и» и запятые обозначают перечисление отдельных дат",
                         "Контракт соответствует полям EventDto",
                         "Служебное поле EventDto.step приложение заполняет само",
                         "\"endDate\": \"2026-12-10\"",
@@ -101,7 +102,47 @@ class EventFromTextServiceTest {
         response = JSON.replace("\"2026-12-10\"", "null");
         assertThatThrownBy(() -> service.extract(SOURCE))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("omitted dates");
+                .hasMessageContaining("do not match");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"15 декабря и 17 декабря в 11:00", "15 и 17 декабря в 11:00"})
+    void conjunctionProducesOnlyListedDates(String dates) {
+        String first =
+                JSON.strip()
+                        .substring(1, JSON.strip().length() - 1)
+                        .replace("2026-12-08", "2026-12-15")
+                        .replace("\"2026-12-10\"", "null");
+        response = "[" + first + "," + first.replace("2026-12-15", "2026-12-17") + "]";
+        assertThat(service.extract("Скандинавская ходьба. Парк Танаис. " + dates))
+                .extracting(EventDto::getDate)
+                .containsExactly("2026-12-15", "2026-12-17");
+    }
+
+    @Test
+    void rejectsInventedMiddleDateEvenWhenAiReturnsRange() {
+        response = JSON.replace("2026-12-08", "2026-12-15").replace("2026-12-10", "2026-12-17");
+        assertThatThrownBy(() -> service.extract("Парк Танаис. 15 декабря и 17 декабря в 11:00"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("do not match");
+    }
+
+    @Test
+    void reportsAllMissingFieldsTogetherWithoutPartialBatch() {
+        String first = JSON.strip().substring(1, JSON.strip().length() - 1);
+        String incomplete =
+                first.replace("\"вход в СК Звёздный\"", "null")
+                        .replace("\"SOVETSKYY\"", "null")
+                        .replace("\"Парк Танаис\"", "null");
+        response = "[" + first + "," + incomplete + "]";
+        assertThatThrownBy(() -> service.extract(SOURCE))
+                .isInstanceOfSatisfying(
+                        IncompleteEventTextException.class,
+                        error ->
+                                assertThat(error.getMissingFields())
+                                        .containsOnlyKeys(2)
+                                        .containsEntry(
+                                                2, List.of("placeName", "address", "district")));
     }
 
     @Test
