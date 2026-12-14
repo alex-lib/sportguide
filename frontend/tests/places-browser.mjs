@@ -47,6 +47,34 @@ try {
   assert.equal(await cards.count(), 20);
   assert.equal(await page.locator('.page-header .eyebrow').count(), 0);
   assert.equal(requests.every(r => r.page === '0' && r.size === '20'), true);
+  await cards.first().getByRole('button', { name: 'На карте', exact: true }).click();
+  const chooser = page.getByRole('dialog', { name: 'Выберите карту' });
+  const marker = page.locator('.leaflet-marker-icon');
+  await marker.waitFor();
+  const waitForPlaceCount = n => page.waitForFunction(count =>
+    [...document.querySelectorAll('.sport-marker [data-count]')].reduce((sum, pin) => sum + Number(pin.dataset.count), 0) === count, n);
+  assert.equal(await marker.count(), 1);
+  assert.equal(await marker.getAttribute('title'), places[0].name);
+  assert.equal(await chooser.count(), 0);
+  await marker.click();
+  const popup = page.locator('.leaflet-popup-content');
+  await popup.getByRole('button', { name: 'Открыть на другой карте' }).click();
+  await chooser.waitFor();
+  assert.equal(await chooser.getByRole('link').count(), 3);
+  assert.equal(await chooser.getByRole('link', { name: 'Google Maps' }).getAttribute('href'), places[0].coordinates);
+  assert.equal(await chooser.getByRole('link', { name: '2ГИС' }).getAttribute('href'), 'https://2gis.ru/geo/39.2,51.65');
+  await page.evaluate(() => window.Telegram.WebView.receiveEvent('back_button_pressed'));
+  await chooser.waitFor({ state: 'hidden' });
+  assert.ok(await popup.isVisible());
+  await popup.getByRole('button', { name: 'Открыть карточку' }).click();
+  const placeCard = page.getByRole('dialog', { name: 'Карточка места' });
+  await placeCard.getByRole('button', { name: 'На карте', exact: true }).click();
+  await placeCard.waitFor({ state: 'hidden' });
+  assert.equal(await chooser.count(), 0);
+  assert.ok(await popup.isVisible());
+  await page.goBack();
+  await page.locator('.map-modal-body').waitFor({ state: 'hidden' });
+  assert.ok(requests.every(r => r.page !== undefined), 'A single pin does not need the entire catalog');
   await page.evaluate(() => window.scrollTo(0, 600));
   await page.waitForTimeout(150);
   const toolbar = await page.locator('.filter-toolbar').boundingBox();
@@ -60,17 +88,25 @@ try {
   assert.equal(await cards.count(), 20);
   await page.getByRole('button', { name: 'Далее', exact: true }).click();
   await page.getByText('Место 41', { exact: true }).waitFor();
+  await cards.last().getByRole('button', { name: 'На карте', exact: true }).click();
+  assert.equal(await marker.getAttribute('title'), places[44].name);
+  await page.evaluate(() => window.Telegram.WebView.receiveEvent('back_button_pressed'));
+  await page.locator('.map-modal-body').waitFor({ state: 'hidden' });
+  assert.equal(await cards.first().locator('.card-title').innerText(), places[40].name);
   assert.equal(await cards.count(), 5);
   assert.equal(await page.getByRole('button', { name: 'Далее', exact: true }).isDisabled(), true);
   await page.getByRole('button', { name: 'Карта', exact: true }).click();
-  await page.waitForFunction(() => document.querySelectorAll('.leaflet-marker-icon').length === 45);
+  await waitForPlaceCount(45);
+  assert.ok(await page.locator('.sport-cluster').count() > 0);
+  const markerCount = await marker.count();
   assert.equal(requests.at(-1).page, undefined);
   const markerBefore = await page.locator('.leaflet-marker-icon').first().getAttribute('style');
   await page.locator('.leaflet-control-zoom-in').click();
   await page.waitForFunction(before => document.querySelector('.leaflet-marker-icon').getAttribute('style') !== before, markerBefore);
-  await page.waitForTimeout(300);
+  await page.waitForFunction(n => document.querySelectorAll('.sport-marker').length > n, markerCount);
+  await waitForPlaceCount(45);
   await page.locator('.leaflet-control-zoom-out').click();
-  const zoomButton = await page.locator('.leaflet-control-zoom-in').boundingBox();
+  const zoomButton = await page.locator('.leaflet-bottom.leaflet-right .leaflet-control-zoom-in').boundingBox();
   assert.ok(zoomButton.width >= 44 && zoomButton.height >= 44);
   for (const viewport of [{ width: 390, height: 844 }, { width: 390, height: 600 }, { width: 844, height: 390 }, { width: 1440, height: 900 }]) {
     await page.setViewportSize(viewport);
@@ -119,7 +155,7 @@ try {
   await page.getByRole('button', { name: 'Карта', exact: true }).click();
   await page.getByRole('alert').waitFor(); failMap = false;
   await page.getByRole('button', { name: 'Повторить', exact: true }).click();
-  await page.waitForFunction(() => document.querySelectorAll('.leaflet-marker-icon').length === 8);
+  await waitForPlaceCount(8);
   assert.equal(requests.at(-1).placeType, 'GYM'); assert.equal(requests.at(-1).page, undefined);
   await page.goBack();
   await page.locator('.map-modal-body').waitFor({ state: 'hidden' });
@@ -141,9 +177,67 @@ try {
   await page.getByText('Мест не найдено', { exact: true }).waitFor();
   await page.waitForTimeout(700);
   assert.equal(await cards.count(), 0);
+  // The last place in the catalog is closest; it must appear first even from page one.
+  await page.evaluate(() => {
+    window.locationRequests = 0;
+    window.allowPosition = false;
+    window.TelegramWebviewProxy = {
+      postEvent(type) {
+        const send = (name, data) => setTimeout(() => window.Telegram.WebView.receiveEvent(name, data), 0);
+        if (type === 'web_app_check_location') {
+          send('location_checked', { available: true, access_requested: true, access_granted: window.allowPosition });
+        }
+        if (type === 'web_app_request_location') {
+          window.locationRequests++;
+          send('location_requested', { available: window.allowPosition, latitude: 51.694, longitude: 39.2, horizontal_accuracy: 24 });
+        }
+      },
+    };
+    location.hash = '/';
+  });
+  await page.locator('[data-tour="places-map-btn"]').waitFor({ state: 'hidden' });
+  await page.evaluate(() => { location.hash = '/places'; });
+  await cards.first().waitFor();
+  const near = page.getByRole('button', { name: 'Рядом со мной' });
+  assert.equal(await page.evaluate(() => window.locationRequests), 0);
+  await near.click();
+  await page.getByText(/Нет доступа к геопозиции/).waitFor();
+  assert.equal(await near.getAttribute('aria-pressed'), 'false');
+  assert.equal(await cards.count(), 20);
+  await page.locator('[data-tour="places-map-btn"]').click();
+  const locate = page.getByRole('button', { name: 'Моё местоположение' });
+  await locate.click();
+  await page.locator('.map-location-message').filter({ hasText: /Нет доступа к геопозиции/ }).waitFor();
+  await page.locator('.leaflet-control-zoom-in').click();
+  await page.evaluate(() => { window.allowPosition = true; });
+  await locate.click();
+  await page.locator('.user-position').waitFor();
+  const pin = await page.locator('.user-position').boundingBox();
+  const mapBox = await page.locator('.map-container').boundingBox();
+  assert.ok(Math.abs(pin.x + pin.width / 2 - mapBox.x - mapBox.width / 2) <= 2);
+  assert.ok(Math.abs(pin.y + pin.height / 2 - mapBox.y - mapBox.height / 2) <= 2);
+  await page.goBack();
+  await page.locator('.map-modal-body').waitFor({ state: 'hidden' });
+  assert.equal(await page.locator('.place-distance').count(), 20);
+  await near.click();
+  await page.getByText('Страница 1 из 2', { exact: true }).waitFor();
+  assert.equal(await cards.first().locator('.card-title').innerText(), 'Место 45');
+  const radius = page.getByRole('combobox', { name: 'Радиус поиска' });
+  await radius.selectOption('1000');
+  await page.waitForFunction(() => document.querySelectorAll('[data-tour="place-card"]').length === 9);
+  await page.locator('[data-tour="places-map-btn"]').click();
+  await waitForPlaceCount(9);
+  await page.goBack();
+  await radius.selectOption('Infinity');
+  await page.getByText('Страница 1 из 3', { exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Далее', exact: true }).click();
+  assert.equal(await cards.first().locator('.card-title').innerText(), 'Место 25');
+  await near.click();
+  await page.getByText('Место 1', { exact: true }).waitFor();
+  assert.ok(requests.every(params => Object.keys(params).every(key => ['page', 'size', 'search', 'placeType'].includes(key))));
   await page.evaluate(() => { location.hash = '/events'; });
   await page.getByText('Тренировка', { exact: true }).waitFor();
   assert.equal(await page.locator('.page-header .eyebrow').count(), 0);
   assert.deepEqual(errors, []);
-  console.log('PASS: database page requests, last page, filter/search reset, stale responses, all filtered map markers, map retry/empty states, full map height at four sizes, no catalog counters or page errors');
+  console.log('PASS: geolocation denial/retry, local distances, nearby filter and pagination, database page requests, last page, filter/search reset, stale responses, all filtered map markers, map retry/empty states, full map height at four sizes, no catalog counters or page errors');
 } finally { await browser.close(); }

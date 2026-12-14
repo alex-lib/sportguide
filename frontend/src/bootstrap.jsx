@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { ThemeProvider } from './context/ThemeContext'
+import { LocationProvider } from './context/LocationContext.jsx'
 import App from './App.jsx'
 import './index.css'
 
@@ -32,7 +33,9 @@ if (!rootElement) {
 ReactDOM.createRoot(rootElement).render(
   <React.StrictMode>
     <ThemeProvider>
-      <App />
+      <LocationProvider>
+        <App />
+      </LocationProvider>
     </ThemeProvider>
   </React.StrictMode>,
 )
