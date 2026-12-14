@@ -18,6 +18,8 @@ import org.thymeleaf.templatemode.TemplateMode;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 
 class NotificationCreatorServiceTest {
     @ParameterizedTest
@@ -53,6 +55,13 @@ class NotificationCreatorServiceTest {
                 "✅ Создано событий: 3.\nПропущено уже существующих: 0.\n"
                         + "Уведомления о новых событиях получают только подписчики на события.",
                 creator.createEventsFromTextResult(3, 0));
+
+        String missing =
+                creator.createEventsFromTextMissingFields(
+                        Map.of(1, List.of("address", "district")));
+        assertTrue(missing.contains("• Событие 1: адрес, район."));
+        assertTrue(missing.contains("Ни одно событие не сохранено."));
+        assertFalse(missing.contains("description"));
 
         assertAll(
                 () ->

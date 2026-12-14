@@ -4,6 +4,7 @@ import com.sport.service.annotations.AdminOnly;
 import com.sport.service.bot.TelegramMessageSender;
 import com.sport.service.bot.commands.interfaces.TextProcessable;
 import com.sport.service.bot.constants.CommandsConstants;
+import com.sport.service.exceptions.IncompleteEventTextException;
 import com.sport.service.services.EventService;
 import com.sport.service.services.NotificationCreatorService;
 import com.sport.service.services.SubscriberService;
@@ -91,6 +92,9 @@ public class CreateEventFromTextCommand implements IBotCommand, TextProcessable 
             sender.sendMessageWithoutPhoto(
                     chatId,
                     notifications.createEventsFromTextResult(created, drafts.size() - created));
+        } catch (IncompleteEventTextException e) {
+            sender.sendMessageWithoutPhoto(
+                    chatId, notifications.createEventsFromTextMissingFields(e.getMissingFields()));
         } catch (IllegalArgumentException e) {
             log.warn(
                     "Cannot structure event text for admin {} ({})",

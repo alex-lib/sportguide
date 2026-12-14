@@ -203,9 +203,12 @@ class EventParsersTest {
 
     @Test
     void reportChunksEscapeTelegramHtmlWithoutDroppingData() {
-        String report = "<b>& тест 😀 ".repeat(1000);
+        String report = "Футбольный матч Факел — ЦСКА «матч» <b>& тест 😀 ".repeat(1000);
         var parts = EventImportReport.telegramParts(report);
         assertThat(parts).allMatch(part -> part.length() <= 3500 && !part.contains("<b>"));
+        assertThat(String.join("", parts))
+                .contains("Факел — ЦСКА «матч»", "&lt;b&gt;&amp;")
+                .doesNotContain("&mdash;", "&laquo;", "&raquo;");
         assertThat(org.springframework.web.util.HtmlUtils.htmlUnescape(String.join("", parts)))
                 .isEqualTo(report);
     }

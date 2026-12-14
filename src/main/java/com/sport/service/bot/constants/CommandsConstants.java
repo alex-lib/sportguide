@@ -1,5 +1,6 @@
 package com.sport.service.bot.constants;
 
+import java.util.Map;
 import java.util.regex.Pattern;
 
 public final class CommandsConstants {
@@ -14,24 +15,19 @@ public final class CommandsConstants {
     public static final String GETTING_TYPE = "getting";
 
     public static final String START = "start";
-    public static final String START_DESCRIPTION =
-            "Launch bot and save user's data to database or find there uploaded data";
+    public static final String START_DESCRIPTION = "Launch bot and save user's data to database or find there uploaded data";
 
     public static final String MENU = "menu";
     public static final String MENU_DESCRIPTION = "Show user menu with buttons";
     public static final String MENU_MESSAGE = "Меню с кнопками представлены ниже ⬇\uFE0F";
 
     public static final String GET_PLACE = "get_place";
-    public static final String GET_PLACE_DESCRIPTION =
-            "Let user to get an appropriate sport places";
-    public static final String NO_PLACES =
-            "По выбранным параметрам места не найдены \uD83E\uDD37\u200D♂\uFE0F";
+    public static final String GET_PLACE_DESCRIPTION = "Let user to get an appropriate sport places";
+    public static final String NO_PLACES = "По выбранным параметрам места не найдены \uD83E\uDD37\u200D♂\uFE0F";
 
     public static final String GET_UPCOMING_EVENTS = "get_upcoming_events";
-    public static final String GET_UPCOMING_EVENTS_DESCRIPTION =
-            "Let subscribers get list of upcoming events";
-    public static final String THERE_ARE_NO_EVENTS =
-            "Ближайших событий нет \uD83E\uDD37\u200D♂\uFE0F";
+    public static final String GET_UPCOMING_EVENTS_DESCRIPTION = "Let subscribers get list of upcoming events";
+    public static final String THERE_ARE_NO_EVENTS = "Ближайших событий нет \uD83E\uDD37\u200D♂\uFE0F";
 
     public static final String MORE_UPCOMING_EVENTS = "📅 Остальные события можно посмотреть в приложении — нажмите /app.";
 
@@ -44,8 +40,7 @@ public final class CommandsConstants {
 ⚙️ Получение отдельных видов уведомлений можно настроить в приложении: /app → «Настройки» → «Уведомления в Telegram».
 """;
     public static final String STOP_NOTIFICATIONS = "stop_notifications";
-    public static final String STOP_NOTIFICATIONS_DESCRIPTION =
-            "Disable all optional notification categories";
+    public static final String STOP_NOTIFICATIONS_DESCRIPTION = "Disable all optional notification categories";
     public static final String STOP_NOTIFICATIONS_STOP_TEXT =
             """
 🔕 <b>Все уведомления отключены!</b> 🔕
@@ -54,8 +49,7 @@ public final class CommandsConstants {
 """;
 
     public static final String SUPPORT_PROJECT = "support_project";
-    public static final String SUPPORT_PROJECT_DESCRIPTION =
-            "Give to subscriber info to support project";
+    public static final String SUPPORT_PROJECT_DESCRIPTION = "Give to subscriber info to support project";
     public static final String SUPPORT_PROJECT_TEXT =
             """
             \s
@@ -77,8 +71,7 @@ public final class CommandsConstants {
     public static final String PLACE_NAME_IS_EXISTED =
             "Место с таким названием уже существует❗" + "\n" + "Попробуйте еще раз:";
     public static final String ENTER_PLACE_DESCRIPTION = "\uD83D\uDD8A Введите описание:";
-    public static final String ENTER_PLACE_LINK =
-            "\uD83D\uDD8A Введите сайт (или '-' если его нет):";
+    public static final String ENTER_PLACE_LINK = "\uD83D\uDD8A Введите сайт (или '-' если его нет):";
     public static final String ENTER_PLACE_COORDINATES =
             "\uD83D\uDCCD Введите координаты места, например их можно взять из Google maps (пример"
                     + " данных: 51.672628201614216, 39.261582161907924 или '-' если их нет):";
@@ -91,8 +84,7 @@ public final class CommandsConstants {
     public static final String COACH_CREATED = "Тренер добавлен ✅";
     public static final String CREATE_COACH_CANCELLED = "Добавление тренера отменено ❌";
     public static final String ENTER_COACH_NAME = "Введите имя и фамилию тренера:";
-    public static final String ENTER_COACH_SPORTS =
-            "Выберите виды спорта (можно несколько), затем нажмите «Готово»:";
+    public static final String ENTER_COACH_SPORTS = "Выберите виды спорта (можно несколько), затем нажмите «Готово»:";
     public static final String ENTER_COACH_DESCRIPTION = "Введите описание тренера:";
     public static final String ENTER_COACH_AGE = "Введите возраст тренера (от 18 лет):";
     public static final String ENTER_COACH_SEX = "Выберите пол тренера:";
@@ -153,12 +145,28 @@ public final class CommandsConstants {
     public static final String CREATE_EVENT_FROM_TEXT = "create_event_from_text";
     public static final String CREATE_EVENT_FROM_TEXT_DESCRIPTION = "Create an event from text using AI";
     public static final String EVENT_FROM_TEXT_START =
-            "Пришлите текст с датой, названием, описанием, местом, адресом и районом. "
-                    + "Время и ссылку добавьте, если они известны. «8 и 10 декабря» означает "
-                    + "события на 8, 9 и 10 декабря. Без даты создание невозможно. "
-                    + "Максимум 31 событие за один раз. После проверки события сохранятся, "
-                    + "а подписчики на события получат уведомления.\nДля отмены: "
+            "Пришлите текст с датой, названием, описанием, местом, адресом и районом. Время и"
+                + " ссылку добавьте, если они известны. «15 декабря и 17 декабря» означает два"
+                + " события: 15 и 17 декабря. Для диапазона напишите «с 15 по 17 декабря». Без даты"
+                + " создание невозможно. Максимум 31 событие за один раз. После проверки события"
+                + " сохранятся, а подписчики на события получат уведомления.\n"
+                + "Для отмены: "
                     + CANCEL_COMMAND;
+    public static final String EVENT_FROM_TEXT_MISSING_ITEM = "• Событие %d: %s.";
+    public static final Map<String, String> EVENT_FROM_TEXT_FIELD_LABELS =
+            Map.of(
+                    "name",
+                    "название",
+                    "description",
+                    "описание",
+                    "date",
+                    "дата",
+                    "placeName",
+                    "место проведения",
+                    "address",
+                    "адрес",
+                    "district",
+                    "район");
     public static final String EVENT_FROM_TEXT_PROCESSING = "🤖 Структурирую событие. Это может занять несколько минут.";
     public static final String EVENT_FROM_TEXT_INVALID =
             "Не удалось получить корректное событие. Пришлите полный исправленный текст: "
@@ -168,7 +176,7 @@ public final class CommandsConstants {
                     + CANCEL_COMMAND;
     public static final String EVENT_FROM_TEXT_DATE_REQUIRED =
             "В тексте нет даты события. Одного расписания по часам или дням недели недостаточно."
-                    + " Укажите дату или диапазон дат, например «8 и 10 декабря 2026», и отправьте"
+                    + " Укажите дату или диапазон дат, например «с 15 по 17 декабря», и отправьте"
                     + " текст заново.";
     public static final String EVENT_FROM_TEXT_FAILED =
             "Не удалось обработать событие. Попробуйте отправить текст ещё раз или используйте"
@@ -178,8 +186,7 @@ public final class CommandsConstants {
     public static final String EVENT_FROM_TEXT_BUSY = "Предыдущее событие ещё обрабатывается. Дождитесь результата.";
     public static final String EVENT_FROM_TEXT_ADMIN_ONLY = "Эта команда доступна только администратору.";
     public static final String CREATE_EVENT_DESCRIPTION = "Let admin to create a new event";
-    public static final Pattern DATE_PATTERN =
-            Pattern.compile("^([1-9]\\d{3})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$");
+    public static final Pattern DATE_PATTERN = Pattern.compile("^([1-9]\\d{3})-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$");
     public static final Pattern TIME_PATTERN = Pattern.compile("^([01]\\d|2[0-3]):([0-5]\\d)$");
     public static final String ENTER_EVENT_NAME = "\uD83D\uDD8A Введите наименование события:";
     public static final String ENTER_EVENT_ADDRESS = "\uD83D\uDD8A Введите адрес:";
