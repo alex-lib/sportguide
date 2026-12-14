@@ -9,8 +9,8 @@ export const usePlaceMap = () => {
   return {
     map,
     openMap,
-    mapCoordinates: location.state?.mapCoordinates,
-    chooseMap: (mapCoordinates) => navigate(location, { state: { ...location.state, mapCoordinates } }),
+    mapCoordinates: map?.mapCoordinates,
+    chooseMap: (mapCoordinates) => openMap({ ...map, mapCoordinates }),
     openCard: (cardId) => openMap({ ...map, cardId }),
     back: () => navigate(-1),
   };

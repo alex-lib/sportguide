@@ -10,6 +10,7 @@ import com.sport.service.entities.Coach;
 import com.sport.service.entities.Event;
 import com.sport.service.entities.JointTraining;
 import com.sport.service.entities.Place;
+import com.sport.service.entities.enums.common.District;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -46,10 +47,14 @@ class NotificationCreatorServiceTest {
                         Event.builder()
                                 .name(title)
                                 .description(reason)
+                                .district(District.CENTRALNYY)
                                 .placeName(title)
                                 .address(reason)
                                 .build());
         assertTrue(eventNotification.contains(escapedTitle));
+        assertTrue(eventNotification.contains("Район:</b> Центральный 🏙"));
+        assertFalse(eventNotification.contains("CENTRALNYY"));
+        assertTrue(creator.createEventNotification(Event.builder().build()).contains("Район:</b> не указан"));
         assertFalse(eventNotification.contains("<b>тест</b>"));
         assertEquals(
                 "✅ Создано событий: 3.\nПропущено уже существующих: 0.\n"

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 
 /** Bottom sheet with a scrolling body and always-visible actions. */
-export const Sheet = ({ open, title, onClose, footer, children, inactive = false }) => {
+export const Sheet = ({ open, title, onClose, footer, children }) => {
   const panel = useRef(null);
   const titleId = useId();
   const close = useRef(onClose);
@@ -15,7 +15,6 @@ export const Sheet = ({ open, title, onClose, footer, children, inactive = false
     const focusable = () => [...panel.current.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]')];
     (focusable()[0] || panel.current).focus();
     const onKeyDown = event => {
-      if (panel.current.hasAttribute('inert')) return;
       if (event.key === 'Escape') { event.preventDefault(); close.current(); }
       if (event.key !== 'Tab') return;
       const items = focusable();
@@ -38,7 +37,7 @@ export const Sheet = ({ open, title, onClose, footer, children, inactive = false
   if (!open) return null;
   return (
     <div className="scrim" onClick={onClose}>
-      <div className="sheet" inert={inactive ? '' : undefined} ref={panel} tabIndex={-1} onClick={(e) => e.stopPropagation()}
+      <div className="sheet" ref={panel} tabIndex={-1} onClick={(e) => e.stopPropagation()}
         role="dialog" aria-modal="true" aria-labelledby={title ? titleId : undefined}>
         <div className="sheet-grabber" />
         {title && <h2 className="sheet-title" id={titleId}>{title}</h2>}

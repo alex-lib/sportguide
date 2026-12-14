@@ -1,11 +1,14 @@
+import { useUserLocation } from '../context/useUserLocation.js';
+import { distanceBetween, formatDistance } from '../utils/location.js';
 import CatalogPhoto from './CatalogPhoto.jsx';
 import { Card, CardTitle, CardText, PhotoPlaceholder, CardActions, Divider } from '../ui/Card.jsx';
 import { Pill, MetaLine } from '../ui/Pills.jsx';
 import Button from '../ui/Button.jsx';
 import { placeMap } from '../utils/placeMap.js';
 
-const PlaceCard = ({ place, chooseMap, children, ...props }) => {
+const PlaceCard = ({ place, onShowMap, children, ...props }) => {
   const outdoor = place.outdoor === 'true' || /улиц/i.test(place.outdoor || '');
+  const { location } = useUserLocation();
   const point = placeMap(place.coordinates);
   const website = place.webSite && place.webSite !== '-' && place.webSite;
   return (
@@ -31,6 +34,10 @@ const PlaceCard = ({ place, chooseMap, children, ...props }) => {
         </MetaLine>
       )}
 
+      {location && point && (
+        <p className="place-distance">{formatDistance(distanceBetween(location.position, point.position))} по прямой</p>
+      )}
+
       {place.description && <CardText className="place-summary">{place.description}</CardText>}
 
       {(point || website) && (
@@ -38,7 +45,7 @@ const PlaceCard = ({ place, chooseMap, children, ...props }) => {
           <Divider />
           <CardActions>
             {point && (
-              <Button size="sm" fullWidth data-tour="place-map" aria-haspopup="dialog" onClick={() => chooseMap(place.coordinates)}>
+              <Button size="sm" fullWidth data-tour="place-map" onClick={onShowMap}>
                 На карте
               </Button>
             )}

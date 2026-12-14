@@ -1,29 +1,21 @@
 import { useEffect, useMemo } from 'react';
-import { MapContainer, TileLayer, Marker, Popup, ZoomControl, AttributionControl } from 'react-leaflet';
-import L from 'leaflet';
-import markerIcon from 'leaflet/dist/images/marker-icon.png';
-import markerIconRetina from 'leaflet/dist/images/marker-icon-2x.png';
-import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+import { MapContainer, Popup, ZoomControl, AttributionControl } from 'react-leaflet';
+import MapBackground from './MapBackground.jsx';
+import PlaceMarkers from './PlaceMarkers.jsx';
 import Icon from './Icon.jsx';
 import Modal from './Modal.jsx';
 import Sheet from './Sheet.jsx';
 import Button from './Button.jsx';
+import MapLocation from './MapLocation.jsx';
+import { useUserLocation } from '../context/useUserLocation.js';
+import { distanceBetween, formatDistance } from '../utils/location.js';
 import MapLinks from './MapLinks.jsx';
 import PlaceCard from '../components/PlaceCard.jsx';
 import { placeMap } from '../utils/placeMap.js';
 import { usePlaceMap } from './usePlaceMap.js';
 
-const defaultIcon = new L.Icon({
-  iconUrl: markerIcon,
-  iconRetinaUrl: markerIconRetina,
-  shadowUrl: markerShadow,
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
-});
-
-const PlacePopup = ({ venues, chooseMap, openCard }) => {
+const PlacePopup = ({ venues, point, chooseMap, openCard }) => {
+  const { location } = useUserLocation();
   const first = venues[0];
   const multiple = venues.length > 1;
   const address = venues.every(place => place.address === first.address) && first.address;
@@ -33,6 +25,7 @@ const PlacePopup = ({ venues, chooseMap, openCard }) => {
       <div className="place-popup-venues">
         <strong>{multiple ? 'Выберите карточку' : title(first)}</strong>
         {address && <span>{address}</span>}
+        {location && <span>{formatDistance(distanceBetween(location.position, point.position))} по прямой</span>}
         {venues.map(place => (
           <Button size="sm" key={place.id} onClick={() => openCard(place.id)}>
             {multiple ? (
@@ -49,14 +42,15 @@ const PlacePopup = ({ venues, chooseMap, openCard }) => {
         ))}
       </div>
       <Button fullWidth size="sm" variant="ghost" aria-haspopup="dialog" onClick={() => chooseMap(first.coordinates)}>
-        Открыть в другой карте
+        Открыть на другой карте
       </Button>
     </Popup>
   );
 };
 
-const MapView = ({ places, loading = false, error, onRetry }) => {
+const MapView = ({ places, focusNearby = false, loading = false, error, onRetry }) => {
   const { map, openCard, mapCoordinates, chooseMap, back } = usePlaceMap();
+  const { location } = useUserLocation();
   const selected = places.find(place => place.id === map.cardId);
   useEffect(() => {
     if (selected || mapCoordinates) return; // The active sheet handles Escape.
@@ -93,29 +87,29 @@ const MapView = ({ places, loading = false, error, onRetry }) => {
     );
   }
 
-  const center = [0, 1].map(axis =>
+  const center = focusNearby && location ? location.position : [0, 1].map(axis =>
     markers.reduce((sum, marker) => sum + marker.point.position[axis], 0) / markers.length
   );
 
   return (
     <Modal open title="Карта" hideCancel bodyClassName="map-modal-body">
       <div className="map-container">
-        <MapContainer center={center} zoom={13} zoomControl={false} attributionControl={false}
+        <MapContainer center={center} zoom={markers.length === 1 ? 15 : 14} minZoom={2} maxZoom={19} zoomAnimation={false} zoomControl={false} attributionControl={false}
           style={{ height: '100%', width: '100%' }}>
-          <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' />
           <AttributionControl position="bottomleft" prefix={false} />
+          <MapBackground />
+          <MapLocation />
           <ZoomControl position="bottomright" zoomInTitle="Приблизить" zoomOutTitle="Отдалить" />
-          {markers.map(({ key, point, venues }) => (
-            <Marker key={key} position={point.position} icon={defaultIcon} alt={venues.map(place => place.name).join(', ')}>
-              <PlacePopup venues={venues} chooseMap={chooseMap} openCard={openCard} />
-            </Marker>
-          ))}
+          <PlaceMarkers markers={markers}>
+            {({ point, venues }) => (
+              <PlacePopup point={point} venues={venues} chooseMap={chooseMap} openCard={openCard} />
+            )}
+          </PlaceMarkers>
         </MapContainer>
       </div>
-      <Sheet open={Boolean(selected)} inactive={Boolean(mapCoordinates)} title="Карточка места" onClose={back}
+      <Sheet open={Boolean(selected)} title="Карточка места" onClose={back}
         footer={<Button fullWidth onClick={back}>Вернуться к карте</Button>}>
-        {selected && <PlaceCard place={selected} chooseMap={chooseMap} tabIndex={0} />}
+        {selected && <PlaceCard place={selected} onShowMap={back} tabIndex={0} />}
       </Sheet>
       <MapLinks coordinates={mapCoordinates} onClose={back} />
     </Modal>

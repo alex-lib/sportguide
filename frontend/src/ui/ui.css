@@ -1006,6 +1006,7 @@
   padding-bottom: max(18px, env(safe-area-inset-bottom));
 }
 .map-container {
+  position: relative;
   isolation: isolate;
   flex: 1;
   min-height: 0;
@@ -1297,3 +1298,107 @@
 .place-popup-venues .btn > span { flex: 1; text-align: left; }
 .place-popup-venues small { display: block; font-weight: 500; }
 .place-popup .leaflet-popup-content > .btn { font-size: 14px; padding-inline: 8px; }
+
+.place-distance {
+  margin-top: 6px;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 600;
+}
+.nearby-radius {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0;
+  color: var(--label-2);
+  font-size: 14px;
+}
+.nearby-radius select {
+  font: inherit;
+  color: var(--brand);
+  font-weight: 600;
+  padding: 8px;
+  border: 1px solid var(--sep);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.map-container .map-locate {
+  position: absolute;
+  bottom: 118px;
+  right: 10px;
+  z-index: 1001;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--brand);
+  cursor: pointer;
+}
+.map-locate:disabled { opacity: .65; }
+.map-location-message {
+  position: absolute;
+  z-index: 1002;
+  inset: 12px 12px auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  color: var(--label);
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 14px;
+  box-shadow: var(--shadow-card);
+}
+.map-location-message button { background: none; border: 0; color: inherit; font-size: 22px; padding: 6px; }
+
+/* MapLibre background and sport pins. Leaflet owns gestures and navigation. */
+.map-container .leaflet-container { background: #e9f2ee; }
+:root[data-theme='dark'] .map-container .leaflet-container { background: #131b2b; }
+.map-container .map-vector {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.map-container .leaflet-container .leaflet-control-attribution {
+  max-width: calc(100vw - 106px);
+  font-size: 10px;
+  color: var(--label-2);
+  background: var(--surface);
+  border-top-right-radius: 6px;
+}
+.map-container .leaflet-control-attribution a { color: var(--label-2); }
+.map-container .leaflet-container a.leaflet-popup-close-button { color: var(--label-2); }
+:root[data-theme='dark'] .map-raster { filter: invert(1) hue-rotate(174deg) brightness(.83) saturate(.72); }
+.sport-pin {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: linear-gradient(160deg, #ffffff33, #00000008 55%, #0000001c), var(--pin);
+  color: #fff;
+  box-shadow: 0 3px 7px #071a3540, 0 9px 16px #042c4026, inset 0 1px 3px #ffffff66;
+}
+.sport-pin-count {
+  position: absolute;
+  right: -7px;
+  top: -7px;
+  min-width: 17px;
+  padding: 0 3px;
+  border-radius: 20px;
+  background: #fff;
+  color: #12383b;
+  font: 800 10px/17px system-ui, sans-serif;
+  text-align: center;
+  box-shadow: 0 1px 5px #1233;
+}
+.sport-cluster {
+  background: #006e63;
+  font: 800 16px/1 system-ui, sans-serif;
+  box-shadow: 0 0 0 5px #157e863d, 0 6px 16px #0e242c26;
+}
+:root[data-theme='dark'] .sport-cluster { background: #62e1c4; color: #092135; border-color: #142134; }

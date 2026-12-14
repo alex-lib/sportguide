@@ -9,6 +9,7 @@ import com.sport.service.entities.JointTraining;
 import com.sport.service.entities.Place;
 import com.sport.service.entities.Subscriber;
 import com.sport.service.entities.TodayWeather;
+import com.sport.service.mappers.string.DistrictStringMapper;
 
 import lombok.RequiredArgsConstructor;
 
@@ -83,7 +84,7 @@ public class NotificationCreatorService {
         context.setVariable("eventDescription", escapeEventText(event.getDescription()));
         context.setVariable("eventDate", event.getDate());
         context.setVariable("eventTime", event.getTime());
-        context.setVariable("eventDistrict", event.getDistrict());
+        context.setVariable("eventDistrict", event.getDistrict() == null ? null : DistrictStringMapper.districtEnumToDistrictString(event.getDistrict()));
         context.setVariable("eventAddress", escapeEventText(event.getAddress()));
         context.setVariable("eventPlaceName", escapeEventText(event.getPlaceName()));
         context.setVariable("eventLink", escapeEventText(event.getLink()));

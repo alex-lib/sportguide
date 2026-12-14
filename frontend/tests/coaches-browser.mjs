@@ -79,7 +79,7 @@ try {
     await page.locator('.leaflet-marker-icon').click();
     assert.equal(await page.locator('.leaflet-popup-content strong').innerText(), place.name);
     const popup = page.locator('.leaflet-popup-content');
-    await popup.getByRole('button', { name: 'Открыть в другой карте' }).click();
+    await popup.getByRole('button', { name: 'Открыть на другой карте' }).click();
     const chooser = page.getByRole('dialog', { name: 'Выберите карту' });
     const lngLat = new URL(place.coordinates).searchParams.get('q').split(',').reverse().join(',');
     assert.equal(await chooser.getByRole('link', { name: 'Google Maps' }).getAttribute('href'), place.coordinates);
@@ -95,12 +95,8 @@ try {
     const card = page.getByRole('dialog', { name: 'Карточка места' });
     assert.equal(await card.locator('.card-title').innerText(), place.name);
     await card.getByRole('button', { name: 'На карте', exact: true }).click();
-    await chooser.waitFor();
-    await page.keyboard.press('Escape');
-    await chooser.waitFor({ state: 'hidden' });
-    assert.ok(await card.isVisible());
-    await page.goBack();
     await card.waitFor({ state: 'hidden' });
+    assert.equal(await chooser.count(), 0);
     assert.ok(await popup.isVisible());
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.goBack();
@@ -130,7 +126,7 @@ try {
   await page.locator('.leaflet-marker-icon').waitFor();
   assert.equal(await page.locator('.leaflet-marker-icon').count(), 1);
   await page.locator('.leaflet-marker-icon').click();
-  await page.getByRole('button', { name: 'Открыть в другой карте' }).click();
+  await page.getByRole('button', { name: 'Открыть на другой карте' }).click();
   const mapChooser = page.getByRole('dialog', { name: 'Выберите карту' });
   assert.equal(await mapChooser.getByRole('link', { name: 'Google Maps' }).getAttribute('href'), places[0].coordinates);
   await mapChooser.getByRole('button', { name: 'Отмена' }).click();

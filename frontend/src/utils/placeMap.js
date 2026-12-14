@@ -1,3 +1,5 @@
+import { distanceBetween } from './location.js';
+
 // PlaceResponse.coordinates is a Google Maps URL with q=latitude,longitude.
 export const placeMap = (coordinates) => {
   const match = typeof coordinates === 'string' && coordinates.match(/[?&]q=(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:[&#]|$)/);
@@ -11,3 +13,12 @@ export const placeMap = (coordinates) => {
     yandex: `https://yandex.ru/maps/?ll=${lng},${lat}&pt=${lng},${lat}&z=17`,
   };
 };
+
+export function nearbyPlaces(places, position, radius) {
+  return places.map(place => {
+    const point = placeMap(place.coordinates);
+    return point && { place, distance: distanceBetween(position, point.position) };
+  }).filter(item => item && item.distance <= radius)
+    .sort((a, b) => a.distance - b.distance)
+    .map(item => item.place);
+}
