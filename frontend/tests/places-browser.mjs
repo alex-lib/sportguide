@@ -68,7 +68,10 @@ try {
   assert.ok(await popup.isVisible());
   await popup.getByRole('button', { name: 'Открыть карточку' }).click();
   const placeCard = page.getByRole('dialog', { name: 'Карточка места' });
-  await placeCard.getByRole('button', { name: 'На карте', exact: true }).click();
+  await placeCard.waitFor();
+  assert.equal(await placeCard.getByRole('button', { name: 'На карте', exact: true }).count(), 0);
+  assert.equal(await placeCard.locator('.card-actions, .divider').count(), 0);
+  await placeCard.getByRole('button', { name: 'Вернуться к карте' }).click();
   await placeCard.waitFor({ state: 'hidden' });
   assert.equal(await chooser.count(), 0);
   assert.ok(await popup.isVisible());
