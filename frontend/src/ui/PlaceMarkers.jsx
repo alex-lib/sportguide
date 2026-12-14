@@ -5,6 +5,9 @@ import { divIcon } from 'leaflet';
 import { CircleDot, Disc3, Dumbbell, Footprints, Goal, LandPlot, PersonStanding, Swords, Table2, Target, Volleyball, Waves } from 'lucide-react';
 import { PLACE_TYPES } from '../constants/filters.js';
 
+// Merge only when the marker circles would overlap at this zoom.
+const PIN_SIZE = 35;
+
 const pins = {
   GYM: [Dumbbell, '#087e75'],
   FOOTBALL_FIELD: [Goal, '#238857'],
@@ -35,9 +38,8 @@ function PlaceMarker({ group, map, children }) {
   const icon = useMemo(() => {
     const html = document.createElement('span');
     html.dataset.count = count;
-    const size = clustered ? 41 : 35;
-    return divIcon({ html, className: 'sport-marker', iconSize: [size, size], popupAnchor: [0, -16] });
-  }, [clustered, count]);
+    return divIcon({ html, className: 'sport-marker', iconSize: [PIN_SIZE, PIN_SIZE], popupAnchor: [0, -16] });
+  }, [count]);
   const events = clustered ? {
     click: () => map.setView(point.position, Math.min(map.getZoom() + 2, map.getMaxZoom())),
   } : undefined;
@@ -66,7 +68,7 @@ const PlaceMarkers = ({ markers, children }) => {
     const result = [];
     for (const marker of markers) {
       const pixel = map.project(marker.point.position, level);
-      const group = result.find(item => item.pixel.distanceTo(pixel) < 46);
+      const group = result.find(item => item.pixel.distanceTo(pixel) < PIN_SIZE);
       if (group) {
         group.clustered = true;
         group.venues.push(...marker.venues);

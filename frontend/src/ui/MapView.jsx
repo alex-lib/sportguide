@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { MapContainer, Popup, ZoomControl, AttributionControl } from 'react-leaflet';
+import { MapContainer, Popup, ZoomControl } from 'react-leaflet';
 import MapBackground from './MapBackground.jsx';
 import PlaceMarkers from './PlaceMarkers.jsx';
 import Icon from './Icon.jsx';
@@ -96,7 +96,6 @@ const MapView = ({ places, focusNearby = false, loading = false, error, onRetry 
       <div className="map-container">
         <MapContainer center={center} zoom={markers.length === 1 ? 15 : 14} minZoom={2} maxZoom={19} zoomAnimation={false} zoomControl={false} attributionControl={false}
           style={{ height: '100%', width: '100%' }}>
-          <AttributionControl position="bottomleft" prefix={false} />
           <MapBackground />
           <MapLocation />
           <ZoomControl position="bottomright" zoomInTitle="Приблизить" zoomOutTitle="Отдалить" />
