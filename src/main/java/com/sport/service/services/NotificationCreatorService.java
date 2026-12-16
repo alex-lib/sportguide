@@ -270,11 +270,10 @@ public class NotificationCreatorService {
         var fields = new LinkedHashMap<String, String>();
         fields.put("Название", form.name());
         fields.put("Дата", form.date().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
-        fields.put("Время", form.time() == null ? "время уточняется" : form.time().toString());
+        fields.put("Время", form.time().toString());
         fields.put("Район", DistrictStringMapper.districtEnumToDistrictString(form.district()));
         fields.put("Место", form.placeName());
         fields.put("Адрес", form.address());
-        fields.put("Координаты", form.coordinates());
         fields.put("Ссылка", form.link());
         fields.put("Описание", form.description());
         return fields;

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { apiService } from '../services/api.js';
+import CoordinatesField from '../components/CoordinatesField.jsx';
 import { DISTRICTS, SUBDISTRICTS, PLACE_TYPES, SPORT_TYPES, SEX_OPTIONS, OUTDOOR_OPTIONS } from '../constants/filters.js';
 import { Page, PageHeader, Button, Field, Input, Textarea, Select, ErrorBanner, Loading } from '../ui';
 
@@ -79,7 +80,7 @@ const CatalogEditor = ({ catalog }) => {
     try {
       const data = isPlace ? {
         ...form, outdoor: form.outdoor === 'true', subdistrict: form.subdistrict || null,
-        coordinates: form.coordinates?.trim() || null, photoUrl: undefined, photo: undefined,
+        coordinates: form.coordinates.trim(), photoUrl: undefined, photo: undefined,
       } : {
         ...form, age: Number(form.age), yearsOfExperience: Number(form.yearsOfExperience),
         monthsForSubscriptionToBeCoach: Number(form.monthsForSubscriptionToBeCoach), photoUrl: undefined,
@@ -131,7 +132,7 @@ const CatalogEditor = ({ catalog }) => {
                 {selectField('outdoor', 'Расположение', OUTDOOR_OPTIONS)}
                 {textField('address', 'Адрес', { required: true, maxLength: 255 })}
                 {textField('webSite', 'Сайт', { maxLength: 2000, placeholder: 'https://…' })}
-                {textField('coordinates', 'Координаты', { maxLength: 100, placeholder: '51.65, 39.15' })}
+                <CoordinatesField value={form.coordinates ?? ''} onChange={change('coordinates')} />
               </> : <>
                 {textField('subscriberUsername', 'Telegram тренера', { required: !form.subscriberId, readOnly: Boolean(form.subscriberId), placeholder: '@username' })}
                 {!id && <p className="catalog-hint">Тренер должен сначала открыть бота SportGuide.</p>}

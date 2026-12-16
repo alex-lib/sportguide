@@ -48,12 +48,11 @@ class EventEditingServiceTest {
                         District.CENTRALNYY,
                         "Адрес",
                         "Место",
-                        "https://example.com",
-                        "51, 39");
+                        "https://example.com");
         var response = service.updateEvent(1L, request);
         assertThat(response.name()).isEqualTo("Матч");
         assertThat(response.time()).isEqualTo(LocalTime.of(15, 30));
-        assertThat(response.coordinates()).isEqualTo("51, 39");
+        assertThat(response.link()).isEqualTo("https://example.com");
         verify(repository).flush();
         verifyNoInteractions(publisher);
         event.setVersion(1L);

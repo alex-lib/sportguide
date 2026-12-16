@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sport.service.bot.TelegramMessageSender;
 import com.sport.service.configurations.LocationProperties;
+import com.sport.service.dto.PlaceDto;
 import com.sport.service.entities.CatalogSubmission.Kind;
 import com.sport.service.entities.CatalogSubmission;
 import com.sport.service.entities.Place;
@@ -27,7 +28,7 @@ import org.springframework.web.util.HtmlUtils;
 
 import java.time.Clock;
 import java.time.ZoneId;
-import java.time.ZonedDateTime;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
@@ -79,11 +80,14 @@ public class CatalogSubmissionService {
     }
 
     public void submitPlace(Long userId, PlaceSubmission form, byte[] photo) {
-        var place = form.toPlace(photo);
+        validatePlace(form.toPlace(photo));
+        submit(author(userId), Kind.PLACE, form, photo, messages.placeFields(form));
+    }
+
+    private void validatePlace(PlaceDto place) {
         if (!place.isDistrictValid() || !place.isLocationValid()) {
             throw new IllegalArgumentException("Проверьте район, ссылку и координаты места.");
         }
-        submit(author(userId), Kind.PLACE, form, photo, messages.placeFields(form));
     }
 
     public void submitEvent(Long userId, EventSubmission form) {
@@ -92,9 +96,9 @@ public class CatalogSubmissionService {
     }
 
     private void validateSchedule(EventSubmission form) {
-        var now = ZonedDateTime.now(clock.withZone(ZoneId.of(location.timeZone())));
-        if (form.date().isBefore(now.toLocalDate()) || form.date().equals(now.toLocalDate())
-                && form.time() != null && form.time().isBefore(now.toLocalTime())) {
+        if (form.time() == null) throw new IllegalArgumentException("Укажите время события.");
+        var now = LocalDateTime.now(clock.withZone(ZoneId.of(location.timeZone())));
+        if (form.date().atTime(form.time()).isBefore(now)) {
             throw new IllegalArgumentException("Дата или время события уже прошли.");
         }
     }
@@ -147,7 +151,11 @@ public class CatalogSubmissionService {
                 case PLACE -> {
                     var form = json.readValue(payload, PlaceSubmission.class);
                     name = form.name();
-                    if (reason == null) placeService.create(form.toPlace(pending.getPhoto()));
+                    if (reason == null) {
+                        var place = form.toPlace(pending.getPhoto());
+                        validatePlace(place);
+                        placeService.create(place);
+                    }
                 }
                 case EVENT -> {
                     var form = json.readValue(payload, EventSubmission.class);

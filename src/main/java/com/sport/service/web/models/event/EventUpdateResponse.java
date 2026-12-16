@@ -16,8 +16,7 @@ public record EventUpdateResponse(
         District district,
         String address,
         String placeName,
-        String link,
-        String coordinates) {
+        String link) {
     public static EventUpdateResponse from(Event event) {
         return new EventUpdateResponse(
                 event.getId(),
@@ -29,7 +28,6 @@ public record EventUpdateResponse(
                 event.getDistrict(),
                 event.getAddress(),
                 event.getPlaceName(),
-                event.getLink(),
-                event.getCoordinates());
+                event.getLink());
     }
 }

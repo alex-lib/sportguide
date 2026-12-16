@@ -85,6 +85,26 @@ try {
   };
   const control = key => page.locator('[name="' + key + '"]');
   const fill = (key, value) => control(key).fill(value);
+  const checkSchedule = async selector => {
+    for (const width of [320, 360, 375, 390, 430, 768]) {
+      await page.setViewportSize({ width, height: 812 });
+      const [field, date, time] = await page.locator(selector).evaluate(form =>
+        ['input', 'input[type=date]', 'input[type=time]'].map(css => form.querySelector(css).getBoundingClientRect().toJSON())
+      );
+      assert(Math.abs(date.width - time.width) < 1, 'Unequal date and time widths');
+      assert(date.left >= field.left - 1 && time.right <= field.right + 1 && time.right <= width, 'Schedule overflows form');
+      if (width <= 430) {
+        assert(Math.abs(field.width - time.width) < 1, 'Schedule should fill the form');
+        assert(time.top - date.bottom >= 16, 'No vertical date/time gap');
+      } else {
+        assert.equal(date.top, time.top, 'Misaligned date and time');
+        assert(time.left - date.right >= 16, 'No horizontal date/time gap');
+      }
+      if (process.env.SMOKE_CAPTURE && selector === '#jt-form' && width === 375) await page.screenshot({path: process.env.SMOKE_CAPTURE});
+    }
+    await page.setViewportSize({ width: 375, height: 812 });
+    console.log('PASS schedule', selector);
+  };
   try {
     await page.goto(base + '/#' + hash);
     await page.waitForSelector('.tab-bar, .page, main');
@@ -96,25 +116,20 @@ try {
     await page.locator('#jt-form').evaluate(form => Promise.all(
       form.closest('.modal').getAnimations().map(animation => animation.finished)
     ));
-    for (const width of [320, 360, 375, 390, 430, 768]) {
-      await page.setViewportSize({ width, height: 812 });
-      const [field, a, b] = await page.locator('#jt-form').evaluate(form =>
-        ['text', 'date', 'time'].map(type => form.querySelector('input[type=' + type + ']').getBoundingClientRect().toJSON())
-      );
-      assert(Math.abs(a.width - b.width) < 1, 'Unequal date and time widths');
-      assert(b.x + b.width <= field.x + field.width + 1, 'Time overflows form');
-      assert(b.x - a.x - a.width >= 11 || b.y - a.y - a.height >= 11, 'No date/time gap');
-      if (b.x > a.x) assert.equal(a.y, b.y, 'Misaligned date and time');
-      if (process.env.SMOKE_CAPTURE && width === 375) await page.screenshot({path: process.env.SMOKE_CAPTURE});
-      console.log('PASS schedule', width, a.width, b.width, a.y === b.y ? 'row' : 'stacked');
-    }
-    await page.setViewportSize({ width: 375, height: 812 });
+    await checkSchedule('#jt-form');
+    const trainingBackground = page.locator('.modal > .app-atmosphere');
+    await trainingBackground.waitFor();
+    assert.deepEqual(await trainingBackground.boundingBox(), { x: 0, y: 0, ...page.viewportSize() });
+    await page.getByRole('button', { name: 'Отмена', exact: true }).click();
+    await trainingBackground.waitFor({ state: 'detached' });
     for (const [i, catalog] of ['coaches', 'places', 'events'].entries()) {
       await openForm(catalog);
       await fill('name', 'Спорт');
       await fill('description', 'Групповые занятия');
       assert.equal(await page.locator('input[type=file]').count(), catalog === 'events' ? 0 : 1);
-      const submit = page.getByRole('button', { name: 'Отправить на проверку' });
+      assert.equal(await control('coordinates').count(), catalog === 'places' ? 1 : 0);
+      const submit = page.getByRole('button', { name: 'Отправить', exact: true });
+      assert.equal(await page.locator('.page-header .eyebrow, .submission-form > fieldset > .catalog-hint').count(), 0);
       if (catalog !== 'events') {
         assert(await submit.isDisabled());
         await page.locator('input[type=file]').setInputFiles(fileURLToPath(new URL('../../landing/assets/images/logo.webp', import.meta.url)));
@@ -140,9 +155,22 @@ try {
         if (catalog === 'places') {
           await control('outdoor').selectOption('false');
           await control('placeType').selectOption('GYM');
+          for (const value of ['', ' ', '51.65', '91, 39', '51, 181', '51, 39, 12']) {
+            await fill('coordinates', value);
+            await submit.click();
+            assert.equal(await control('coordinates').evaluate(input => input.validity.valid), false);
+            assert.equal(sent.length, i);
+          }
+          await fill('coordinates', '51.65, 39.15');
         } else {
           await fill('placeName', 'Стадион');
+          await checkSchedule('.submission-form');
           await fill('date', '2099-12-30');
+          await submit.click();
+          assert(await control('time').evaluate(input => input.validity.valueMissing));
+          assert.equal(sent.length, i);
+          await fill('time', '18:30');
+          await checkSchedule('.submission-form');
         }
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
@@ -153,12 +181,14 @@ try {
       assert.equal(sent[i].headers().authorization, 'Bearer test-token');
       if (catalog === 'events') {
         assert.match(sent[i].headers()['content-type'], /application\/json/);
-        assert.equal(sent[i].postDataJSON().time, null);
+        assert.equal(sent[i].postDataJSON().time, '18:30');
+        assert.equal('coordinates' in sent[i].postDataJSON(), false);
       } else {
         const payload = sent[i].postDataBuffer().toString('utf8');
         assert.match(payload, /name="photo"; filename="photo.jpg"/);
         assert.match(payload, /image\/jpeg/);
         const form = await page.evaluate(() => window.submittedForm);
+        if (catalog === 'places') assert.equal(form.data.coordinates, '51.65, 39.15');
         assert(form.photoSize > 0 && form.photoSize <= 900000);
         if (catalog === 'coaches') {
           assert.deepEqual(form.data.workPlaceIds, [17]);

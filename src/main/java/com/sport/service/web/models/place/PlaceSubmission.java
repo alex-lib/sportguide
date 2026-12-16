@@ -18,7 +18,7 @@ public record PlaceSubmission(
         @NotNull Boolean outdoor,
         @NotBlank @Size(max = 255) String address,
         @Size(max = 600) String webSite,
-        @Size(max = 100) String coordinates) {
+        @NotBlank @Size(max = 100) String coordinates) {
 
     public PlaceDto toPlace(byte[] photo) {
         return new PlaceDto(district, subdistrict, placeType, outdoor, name.strip(), address.strip(),

@@ -65,7 +65,4 @@ public class Event {
 
     @Column(name = "time", columnDefinition = "TIME")
     private LocalTime time;
-
-    @Column(name = "coordinates")
-    private String coordinates;
 }

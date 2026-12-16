@@ -63,10 +63,6 @@ public class EventService {
         event.setPlaceName(request.placeName().strip());
         event.setLink(
                 request.link() == null || request.link().isBlank() ? null : request.link().strip());
-        event.setCoordinates(
-                request.coordinates() == null || request.coordinates().isBlank()
-                        ? null
-                        : request.coordinates().strip());
         eventRepository.flush();
         return EventUpdateResponse.from(event);
     }
@@ -141,7 +137,6 @@ public class EventService {
                 .placeName(request.placeName().strip())
                 .district(request.district())
                 .address(request.address().strip())
-                .coordinates(request.coordinates() == null || request.coordinates().isBlank() ? null : request.coordinates().strip())
                 .link(request.link() == null || request.link().isBlank() ? null : request.link().strip())
                 .build();
         if (eventRepository.existsByNameIgnoreCaseAndDateAndTimeAndPlaceNameIgnoreCase(

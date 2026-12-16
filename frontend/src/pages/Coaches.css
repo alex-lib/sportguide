@@ -102,5 +102,5 @@
 .coach-mini-place > span { min-width: 0; flex: 1; display: grid; gap: 2px; }
 .coach-mini-place strong { color: var(--label); font-size: 14px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
 .coach-mini-place small { color: var(--label-2); font-size: 12px; line-height: 1.4; font-weight: 400; overflow-wrap: anywhere; }
-.coach-mini .coach-mini-open { justify-content: space-between; min-height: 44px; font-size: 14px; padding: 10px 13px; }
+.coach-mini .coach-mini-open { font-size: 14px; padding: 10px 13px; }
 .coach-mini .catalog-admin-actions { margin-top: 0; }

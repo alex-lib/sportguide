@@ -26,4 +26,4 @@
 .event-card-description[open] .event-card-expand { display: none; }
 .event-card-description[open] .event-card-collapse { display: inline; }
 .event-card-description[open] .event-card-description-toggle > svg { transform: rotate(180deg); }
-.event-card .event-card-open { justify-content: space-between; min-height: 44px; font-size: 14px; padding: 10px 13px; }
+.event-card .event-card-open { font-size: 14px; padding: 10px 13px; }

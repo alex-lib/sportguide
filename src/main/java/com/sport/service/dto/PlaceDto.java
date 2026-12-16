@@ -16,12 +16,15 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 
 import java.net.URI;
+import java.util.regex.Pattern;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @ToString
 public class PlaceDto {
+    private static final Pattern COORDINATES = Pattern.compile("([+-]?\\d+(?:\\.\\d+)?)\\s*,\\s*([+-]?\\d+(?:\\.\\d+)?)");
+
     @NotNull private District district;
     private SubDistrict subdistrict;
     @NotNull private PlaceType placeType;
@@ -65,15 +68,11 @@ public class PlaceDto {
                                 || "http".equalsIgnoreCase(uri.getScheme()))
                         || uri.getHost() == null) return false;
             }
-            if (coordinates == null || coordinates.isBlank()) return true;
-            String[] parts = coordinates.split(",", -1);
-            if (parts.length != 2) return false;
-            double lat = Double.parseDouble(parts[0].strip());
-            double lon = Double.parseDouble(parts[1].strip());
-            return Double.isFinite(lat)
-                    && Double.isFinite(lon)
-                    && Math.abs(lat) <= 90
-                    && Math.abs(lon) <= 180;
+            if (coordinates == null) return false;
+            var pair = COORDINATES.matcher(coordinates.strip());
+            return pair.matches()
+                    && Math.abs(Double.parseDouble(pair.group(1))) <= 90
+                    && Math.abs(Double.parseDouble(pair.group(2))) <= 180;
         } catch (RuntimeException exception) {
             return false;
         }

@@ -295,6 +295,7 @@ const JointTrainings = () => {
 
       <Modal
         open={showForm}
+        ambient
         title={editingId ? 'Редактировать' : 'Новая тренировка'}
         onCancel={closeForm}
         footer={

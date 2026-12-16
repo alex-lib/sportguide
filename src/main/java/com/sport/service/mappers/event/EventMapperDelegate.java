@@ -34,18 +34,6 @@ public abstract class EventMapperDelegate implements EventMapper {
         for (Event event : events) {
             String districtString =
                     DistrictStringMapper.districtEnumToDistrictString(event.getDistrict());
-            String coordinates;
-
-            if (event.getCoordinates() != null) {
-                String[] coordinatesArray = event.getCoordinates().split(",");
-                float latitude = Float.parseFloat(coordinatesArray[0].trim());
-                float longitude = Float.parseFloat(coordinatesArray[1].trim());
-                coordinates =
-                        String.format("https://maps.google.com/?q=%f,%f", latitude, longitude);
-            } else {
-                coordinates = "Координаты места не указаны";
-            }
-
             eventResponses.add(
                     EventResponse.builder()
                             .id(event.getId())
@@ -60,7 +48,6 @@ public abstract class EventMapperDelegate implements EventMapper {
                                     event.getTime() == null
                                             ? "Время уточняется"
                                             : event.getTime().toString())
-                            .coordinates(coordinates)
                             .build());
         }
         return new ListEventResponse(eventResponses);

@@ -21,6 +21,9 @@ try {
     const url = new URL(r.request().url());
     if (url.pathname === '/api/auth/telegram') return r.fulfill({ json: { token: 'synthetic-test-token' } });
     if (url.pathname.endsWith('/shown')) return r.fulfill({ json: true });
+    if (url.pathname === '/api/events/1') {
+      return r.fulfill({ json: { ...events[0], version: 3, district: 'LENINSKYY', coordinates: '51.65, 39.15' } });
+    }
     if (url.pathname === '/api/events') return r.fulfill({ json: { list: events } });
     return r.fulfill({ json: { list: [], canEdit } });
   });
@@ -56,6 +59,8 @@ try {
   const addressLines = await first.locator('.event-card-location p').evaluateAll(els => els.map(e => e.getBoundingClientRect().top));
   assert.ok(addressLines[1] > addressLines[0]);
   const more = first.getByRole('link', { name: 'Подробнее', exact: true });
+  assert.equal(await more.locator('svg').count(), 0);
+  assert.equal(await more.evaluate(el => getComputedStyle(el).justifyContent), 'center');
   assert.equal(await more.getAttribute('href'), events[0].link);
   assert.equal(await more.getAttribute('target'), '_blank');
   assert.equal(await page.getByRole('link', { name: 'Редактировать событие', exact: true }).count(), 0);
@@ -86,6 +91,20 @@ try {
   await page.reload();
   await page.getByRole('link', { name: 'Редактировать событие', exact: true }).first().waitFor();
   assert.equal(await first.getByRole('link', { name: 'Редактировать событие', exact: true }).getAttribute('href'), '#/events/1/edit');
+  await first.getByRole('link', { name: 'Редактировать событие' }).click();
+  await page.getByLabel('Адрес').waitFor();
+  assert.equal(await page.getByLabel('Координаты').count(), 0);
+  const timeInput = page.getByLabel('Время', { exact: true });
+  await timeInput.fill('');
+  assert(await timeInput.evaluate(input => input.validity.valueMissing));
+  await timeInput.fill('12:00');
+  const updated = page.waitForRequest(r => r.method() === 'PUT' && r.url().endsWith('/api/events/1'));
+  await page.getByRole('button', { name: 'Сохранить изменения' }).click();
+  const body = (await updated).postDataJSON();
+  assert.equal('coordinates' in body, false);
+  assert.equal(body.version, 3);
+  assert.equal(body.address, events[0].address);
+  await page.getByText('Изменения сохранены').waitFor();
   assert.deepEqual(errors, []);
   console.log('PASS: event date/weekday/year across timezones, time/location, expandable full description without external link, keyboard, permission-aware editing, 320/390/1440 layouts in both themes');
 } finally { await browser.close(); }
