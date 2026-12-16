@@ -109,6 +109,7 @@ management:
         enabled: true
 
 app:
+  coach-publication-months: 120
   location:
     time-zone: Europe/Moscow
     latitude: 51.694235

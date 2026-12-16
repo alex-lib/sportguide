@@ -12,6 +12,7 @@ import com.sport.service.mappers.coach.CoachMapper;
 import com.sport.service.repositories.CoachRepository;
 import com.sport.service.store.notifications.Notification;
 import com.sport.service.utils.BeanUtils;
+import com.sport.service.web.models.coach.CoachApplication;
 import com.sport.service.web.models.coach.CoachRequest;
 import com.sport.service.web.models.coach.CoachResponse;
 import com.sport.service.web.models.coach.ListCoachResponse;
@@ -204,6 +205,31 @@ public class CoachService {
             workPlaces.add(place);
         }
         return workPlaces;
+    }
+
+    void publishApplication(Subscriber subscriber, CoachApplication form, List<Place> places, byte[] photo, short months) {
+        LocalDate today = LocalDate.now();
+        Coach coach = Coach.builder()
+                .subscriber(subscriber)
+                .name(form.name().strip())
+                .sportTypes(form.sportTypes())
+                .description(form.description().strip())
+                .age(form.age())
+                .sex(form.sex())
+                .yearsOfExperience(form.yearsOfExperience())
+                .education(form.education().strip())
+                .phoneNumber(form.phoneNumber())
+                .workPlaces(places)
+                .otherWorkPlaces(form.otherWorkPlaces())
+                .createdAt(today)
+                .monthsForSubscriptionToBeCoach(months)
+                .expiredDateForSubscriptionToBeCoach(today.plusMonths(months))
+                .showInWeb(true)
+                .build();
+        saveAndAnnounce(coach);
+        String key = "coaches/" + coach.getId() + "/photo.jpg";
+        minioService.uploadFileBytes(key, photo, "image/jpeg");
+        coach.setPhotoUrl(minioService.getFileUrl(key));
     }
 
     private Coach saveAndAnnounce(Coach coach) {

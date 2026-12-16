@@ -45,6 +45,7 @@ public abstract class CoachMapperDelegate implements CoachMapper {
                 .education(request.getEducation())
                 .phoneNumber(request.getPhoneNumber())
                 .workPlaces(workPlaces)
+                .otherWorkPlaces(request.getOtherWorkPlaces())
                 .photoUrl(photoUrl)
                 .monthsForSubscriptionToBeCoach(request.getMonthsForSubscriptionToBeCoach())
                 .createdAt(LocalDate.now())
@@ -68,6 +69,7 @@ public abstract class CoachMapperDelegate implements CoachMapper {
         request.setYearsOfExperience(coach.getYearsOfExperience());
         request.setEducation(coach.getEducation());
         request.setPhoneNumber(coach.getPhoneNumber());
+        request.setOtherWorkPlaces(coach.getOtherWorkPlaces());
         request.setWorkPlacesNames(coach.getWorkPlaces().stream().map(Place::getName).toList());
         request.setMonthsForSubscriptionToBeCoach(coach.getMonthsForSubscriptionToBeCoach());
         request.setShowInWeb(coach.getShowInWeb());
@@ -103,6 +105,7 @@ public abstract class CoachMapperDelegate implements CoachMapper {
                             .education(coach.getEducation())
                             .phoneNumber(coach.getPhoneNumber())
                             .workPlacesNames(workPlacesName)
+                            .otherWorkPlaces(coach.getOtherWorkPlaces())
                             .workPlaces(
                                     coach.getWorkPlaces().isEmpty()
                                             ? List.of()

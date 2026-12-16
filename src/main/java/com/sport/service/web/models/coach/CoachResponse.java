@@ -27,6 +27,7 @@ public class CoachResponse {
     private String phoneNumber;
     private List<String> workPlacesNames;
     private List<PlaceResponse> workPlaces;
+    private String otherWorkPlaces;
     private String photoUrl;
     private String telegramUsername;
 }

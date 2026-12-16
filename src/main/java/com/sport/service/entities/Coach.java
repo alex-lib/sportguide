@@ -81,6 +81,9 @@ public class Coach {
     @Builder.Default
     private List<Place> workPlaces = new ArrayList<>();
 
+    @Column(name = "other_work_places", columnDefinition = "TEXT")
+    private String otherWorkPlaces;
+
     @Column(name = "photo_url")
     private String photoUrl;
 

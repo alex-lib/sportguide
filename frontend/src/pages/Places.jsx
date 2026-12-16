@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { useUserLocation } from '../context/useUserLocation.js';
 import { nearbyPlaces } from '../utils/placeMap.js';
@@ -10,6 +11,7 @@ import { DISTRICTS, SUBDISTRICTS, PLACE_TYPES, OUTDOOR_OPTIONS } from '../consta
 import {
   Page,
   PageHeader,
+  Fab,
   IconButton,
   Button,
   EmptyState,
@@ -21,6 +23,7 @@ import {
 const PAGE_SIZE = 20;
 
 const Places = () => {
+  const navigate = useNavigate();
   const { location, pending, locate } = useUserLocation();
   const [radius, setRadius] = useState(null);
   const [locationError, setLocationError] = useState('');
@@ -231,6 +234,7 @@ const Places = () => {
           </nav>
         )}
       </Page>
+      {!map && <Fab label="Предложить место" onClick={() => navigate('/places/submit')} />}
       {map?.place && <MapView places={[map.place]} />}
       {catalogMapOpen && <MapView places={nearby ? sorted : mapPlaces} focusNearby={nearby}
         loading={mapLoading} error={mapError} onRetry={() => setMapAttempt(value => value + 1)} />}

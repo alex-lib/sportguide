@@ -3,13 +3,21 @@ package com.sport.service.services;
 import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.configurations.LocationProperties;
 import com.sport.service.dto.WeatherDataAtSpecificHourDto;
+import com.sport.service.entities.CatalogSubmission;
 import com.sport.service.entities.Coach;
 import com.sport.service.entities.Event;
 import com.sport.service.entities.JointTraining;
 import com.sport.service.entities.Place;
 import com.sport.service.entities.Subscriber;
 import com.sport.service.entities.TodayWeather;
+import com.sport.service.entities.enums.coach.Sex;
 import com.sport.service.mappers.string.DistrictStringMapper;
+import com.sport.service.mappers.string.PlaceTypeStringMapper;
+import com.sport.service.mappers.string.SportTypeStringMapper;
+import com.sport.service.mappers.string.SubDistrictStringMapper;
+import com.sport.service.web.models.coach.CoachApplication;
+import com.sport.service.web.models.event.EventSubmission;
+import com.sport.service.web.models.place.PlaceSubmission;
 
 import lombok.RequiredArgsConstructor;
 
@@ -23,6 +31,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -80,19 +89,19 @@ public class NotificationCreatorService {
     public String createEventNotification(Event event) {
         Context context = new Context();
 
-        context.setVariable("eventName", escapeEventText(event.getName()));
-        context.setVariable("eventDescription", escapeEventText(event.getDescription()));
+        context.setVariable("eventName", escapeText(event.getName()));
+        context.setVariable("eventDescription", escapeText(event.getDescription()));
         context.setVariable("eventDate", event.getDate());
         context.setVariable("eventTime", event.getTime());
         context.setVariable("eventDistrict", event.getDistrict() == null ? null : DistrictStringMapper.districtEnumToDistrictString(event.getDistrict()));
-        context.setVariable("eventAddress", escapeEventText(event.getAddress()));
-        context.setVariable("eventPlaceName", escapeEventText(event.getPlaceName()));
-        context.setVariable("eventLink", escapeEventText(event.getLink()));
+        context.setVariable("eventAddress", escapeText(event.getAddress()));
+        context.setVariable("eventPlaceName", escapeText(event.getPlaceName()));
+        context.setVariable("eventLink", escapeText(event.getLink()));
 
         return templateEngine.process("event_notification.txt", context);
     }
 
-    private String escapeEventText(String text) {
+    private String escapeText(String text) {
         return text == null ? null : HtmlUtils.htmlEscape(text, "UTF-8");
     }
 
@@ -224,5 +233,76 @@ public class NotificationCreatorService {
         Context context = new Context();
         context.setVariable("timestamp", timestamp);
         return templateEngine.process("redis_up_alert.txt", context);
+    }
+
+    Map<String, String> coachFields(CoachApplication form, List<Place> places, short months) {
+        var fields = new LinkedHashMap<String, String>();
+        fields.put("Имя", form.name());
+        fields.put("Telegram", form.username());
+        fields.put("Виды спорта", String.join(", ", SportTypeStringMapper.listSportTypeEnumToListSportTypeString(form.sportTypes())));
+        fields.put("Возраст", form.age().toString());
+        fields.put("Пол", form.sex() == Sex.MALE ? "Мужской" : "Женский");
+        fields.put("Стаж, лет", form.yearsOfExperience().toString());
+        fields.put("Образование", form.education());
+        fields.put("Телефон", form.phoneNumber());
+        fields.put("Специализация", form.description());
+        fields.put("Места работы", places.stream().map(place -> place.getName() + " — " + place.getAddress()).collect(Collectors.joining("\n")));
+        fields.put("Другие залы", form.otherWorkPlaces());
+        fields.put("Срок публикации, мес.", Short.toString(months));
+        return fields;
+    }
+
+    Map<String, String> placeFields(PlaceSubmission form) {
+        var fields = new LinkedHashMap<String, String>();
+        fields.put("Название", form.name());
+        fields.put("Категория", PlaceTypeStringMapper.placeTypeEnumToPlaceTypeString(form.placeType()));
+        fields.put("Расположение", form.outdoor() ? "На улице" : "В помещении");
+        fields.put("Район", DistrictStringMapper.districtEnumToDistrictString(form.district()));
+        fields.put("Подрайон", SubDistrictStringMapper.subDistrictEnumToSubDistrictString(form.subdistrict()));
+        fields.put("Адрес", form.address());
+        fields.put("Координаты", form.coordinates());
+        fields.put("Сайт", form.webSite());
+        fields.put("Описание", form.description());
+        return fields;
+    }
+
+    Map<String, String> eventFields(EventSubmission form) {
+        var fields = new LinkedHashMap<String, String>();
+        fields.put("Название", form.name());
+        fields.put("Дата", form.date().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
+        fields.put("Время", form.time() == null ? "время уточняется" : form.time().toString());
+        fields.put("Район", DistrictStringMapper.districtEnumToDistrictString(form.district()));
+        fields.put("Место", form.placeName());
+        fields.put("Адрес", form.address());
+        fields.put("Координаты", form.coordinates());
+        fields.put("Ссылка", form.link());
+        fields.put("Описание", form.description());
+        return fields;
+    }
+
+    String catalogReview(CatalogSubmission pending, Subscriber author, Map<String, String> fields) {
+        Context context = new Context();
+        context.setVariable("id", pending.getId());
+        context.setVariable("kind", switch (pending.getKind()) {
+            case COACH -> "Анкета тренера";
+            case PLACE -> "Спортивное место";
+            case EVENT -> "Событие";
+        });
+        context.setVariable("subscriberId", author.getId());
+        context.setVariable("author", author.getUsername() == null ? "" : escapeText("@" + author.getUsername()));
+        String details = fields.entrySet().stream()
+                .filter(field -> field.getValue() != null && !field.getValue().isBlank())
+                .map(field -> "<b>" + field.getKey() + "</b>\n" + escapeText(field.getValue()))
+                .collect(Collectors.joining("\n\n"));
+        context.setVariable("details", details);
+        return templateEngine.process("catalog_review.txt", context);
+    }
+
+    String catalogDecision(Long id, String name, String reason) {
+        Context context = new Context();
+        context.setVariable("id", id);
+        context.setVariable("name", escapeText(name));
+        context.setVariable("reason", escapeText(reason));
+        return templateEngine.process(reason == null ? "catalog_approved.txt" : "catalog_rejected.txt", context);
     }
 }

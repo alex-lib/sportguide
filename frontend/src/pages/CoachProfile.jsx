@@ -84,7 +84,7 @@ const CoachProfile = () => {
               </Card>
               <Card className="coach-profile-section coach-profile-location">
                 <h3><Icon name="map-pin" size={19} />Место работы</h3>
-                {coach.workPlaces?.length || coach.workPlacesNames?.length ? <CoachWorkPlaces coach={coach} detailed /> : <CardText>Не указано</CardText>}
+                {coach.workPlaces?.length || coach.workPlacesNames?.length || coach.otherWorkPlaces ? <CoachWorkPlaces coach={coach} detailed /> : <CardText>Не указано</CardText>}
               </Card>
               <Card className="coach-profile-section coach-profile-qualifications">
                 <h3><Icon name="graduation-cap" size={19} />Образование и квалификация</h3>

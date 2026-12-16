@@ -25,18 +25,18 @@ public class TourController {
 
     @GetMapping("/{route}/steps")
     public List<TooltipResponse> getTourSteps(
-        @PathVariable String route
+        Authentication auth, @PathVariable String route
     ) {
         log.info("TourController.getTourSteps: route={}", route);
         String normalized = normalizeRoute(route);
-        var result = tourService.getStepsByRoute(normalized);
+        var result = tourService.getStepsByRoute(Long.valueOf(auth.getName()), normalized);
         log.info("TourController.getTourSteps: returning {} steps for route={}", result.size(), normalized);
         return result;
     }
 
     @GetMapping("/steps")
-    public List<TooltipResponse> getTourSteps() {
-        return getTourSteps("/");
+    public List<TooltipResponse> getTourSteps(Authentication auth) {
+        return getTourSteps(auth, "/");
     }
 
     @GetMapping("/{route}/shown")
@@ -46,7 +46,7 @@ public class TourController {
     ) {
         log.info("TourController.isTourShown: route={}", route);
         String normalized = normalizeRoute(route);
-        Long userId = (Long) auth.getPrincipal();
+        Long userId = Long.valueOf(auth.getName());
         log.info("TourController.isTourShown: userId={}, route={}", userId, normalized);
         boolean shown = tourService.isTourShown(userId, normalized);
         log.info("TourController.isTourShown: userId={}, route={}, result={}", userId, normalized, shown);
@@ -65,7 +65,7 @@ public class TourController {
     ) {
         log.info("TourController.recordTourShown: route={}", route);
         String normalized = normalizeRoute(route);
-        Long userId = (Long) auth.getPrincipal();
+        Long userId = Long.valueOf(auth.getName());
         log.info("TourController.recordTourShown: userId={}, route={}", userId, normalized);
         tourRecordService.recordTourShown(userId, normalized);
     }

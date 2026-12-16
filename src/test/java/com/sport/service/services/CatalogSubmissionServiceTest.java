@@ -1,0 +1,160 @@
+package com.sport.service.services;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sport.service.bot.TelegramMessageSender;
+import com.sport.service.configurations.LocationProperties;
+import com.sport.service.entities.CatalogSubmission;
+import com.sport.service.entities.Place;
+import com.sport.service.entities.Subscriber;
+import com.sport.service.entities.enums.coach.Sex;
+import com.sport.service.entities.enums.common.District;
+import com.sport.service.entities.enums.common.SportType;
+import com.sport.service.entities.enums.place.PlaceType;
+import com.sport.service.repositories.CatalogSubmissionRepository;
+import com.sport.service.repositories.CoachRepository;
+import com.sport.service.repositories.PlaceRepository;
+import com.sport.service.repositories.SubscriberRepository;
+import com.sport.service.web.models.coach.CoachApplication;
+import com.sport.service.web.models.event.EventSubmission;
+import com.sport.service.web.models.place.PlaceSubmission;
+
+import jakarta.validation.Validation;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.thymeleaf.spring6.SpringTemplateEngine;
+import org.thymeleaf.templatemode.TemplateMode;
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+
+class CatalogSubmissionServiceTest {
+    private final CatalogSubmissionRepository queue = mock(CatalogSubmissionRepository.class);
+    private final SubscriberRepository users = mock(SubscriberRepository.class);
+    private final PlaceRepository places = mock(PlaceRepository.class);
+    private final CoachService coaches = mock(CoachService.class);
+    private final PlaceService catalog = mock(PlaceService.class);
+    private final EventService calendar = mock(EventService.class);
+    private final TelegramMessageSender sender = mock(TelegramMessageSender.class);
+    private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    private final Subscriber user = Subscriber.builder().id(10L).username("trainer").build();
+    private final byte[] photo = {1, 2, 3};
+    private CatalogSubmissionService service;
+    private CatalogSubmission pending;
+
+    @BeforeEach
+    void setup() {
+        var resolver = new ClassLoaderTemplateResolver();
+        resolver.setPrefix("templates/");
+        resolver.setTemplateMode(TemplateMode.TEXT);
+        resolver.setCharacterEncoding("UTF-8");
+        var engine = new SpringTemplateEngine();
+        engine.setTemplateResolver(resolver);
+        var location = new LocationProperties("Europe/Moscow", 51, 39);
+        service = new CatalogSubmissionService(queue, users, places, mock(CoachRepository.class), coaches,
+                catalog, calendar, sender, new NotificationCreatorService(engine, location), events,
+                new ObjectMapper().findAndRegisterModules(), Clock.fixed(Instant.parse("2026-01-01T22:00:00Z"), ZoneOffset.UTC), location);
+        ReflectionTestUtils.setField(service, "moderator", 20L);
+        ReflectionTestUtils.setField(service, "months", (short) 120);
+        when(users.findLockedById(10L)).thenReturn(Optional.of(user));
+        when(queue.saveAndFlush(any(CatalogSubmission.class))).thenAnswer(call -> {
+            pending = call.getArgument(0);
+            ReflectionTestUtils.setField(pending, "id", 1L);
+            return pending;
+        });
+        when(queue.findLockedById(1L)).thenAnswer(call -> Optional.ofNullable(pending));
+    }
+
+    private CoachApplication form(String username, int age, String phone) {
+        return new CoachApplication("Анна", username, List.of(SportType.YOGA, SportType.FITNESS), age,
+                Sex.FEMALE, 7, "Институт", phone, "Йога <b>&</b>", List.of(5L), "Зал, Мира 2");
+    }
+
+    @Test
+    void coachOnlyPublishedOnceAfterAuthorizedDecision() {
+        var gym = Place.builder().id(5L).name("Клуб").address("Мира 1").build();
+        when(places.findAllById(List.of(5L))).thenReturn(List.of(gym));
+        var form = form("@Trainer", 28, "+79991234567");
+        service.submitCoach(10L, form, photo);
+        verify(sender).sendCatalogReview(eq(20L), eq(1L), argThat(text ->
+                text.contains("Клуб — Мира 1") && text.contains("Зал, Мира 2") && text.contains("Йога, Фитнес")
+                && text.contains("&lt;b&gt;&amp;&lt;/b&gt;") && text.contains("+79991234567")), eq(photo));
+        assertThrows(AccessDeniedException.class, () -> service.decide(10L, 1L, null));
+        verifyNoInteractions(coaches, catalog, calendar, events);
+        assertTrue(service.decide(20L, 1L, null));
+        verify(coaches).publishApplication(user, form, List.of(gym), photo, (short) 120);
+        verify(queue).delete(pending);
+        pending = null;
+        assertFalse(service.decide(20L, 1L, null));
+    }
+
+    @Test
+    void rejectsSpoofingAndInvalidPersonalDetails() {
+        assertThrows(IllegalArgumentException.class, () -> service.submitCoach(10L, form("@other", 28, "+79991234567"), photo));
+        try (var factory = Validation.buildDefaultValidatorFactory()) {
+            var validator = factory.getValidator();
+            assertTrue(validator.validate(form("@trainer", 18, "+79991234567")).isEmpty());
+            assertFalse(validator.validate(form("@trainer", 17, "+79991234567")).isEmpty());
+            assertFalse(validator.validate(form("@trainer", 20, "+7 9991234567")).isEmpty());
+        }
+        verifyNoInteractions(sender, coaches);
+    }
+
+    @Test
+    void placeRequiresPhotoAndUsesExistingPublicationPath() {
+        var form = new PlaceSubmission("Зал", "Спорт", District.CENTRALNYY, null, PlaceType.GYM,
+                false, "Мира 1", null, "51.65, 39.12");
+        assertThrows(IllegalArgumentException.class, () -> service.submitPlace(10L, form, null));
+        service.submitPlace(10L, form, photo);
+        verify(sender).sendCatalogReview(eq(20L), eq(1L), contains("Мира 1"), eq(photo));
+        verifyNoInteractions(catalog);
+        assertTrue(service.decide(20L, 1L, null));
+        verify(catalog).create(form.toPlace(photo));
+    }
+
+    private EventSubmission event(int day) {
+        return new EventSubmission("Забег", "Старт", LocalDate.of(2026, 1, day), null,
+                District.CENTRALNYY, "Мира 1", "Парк", null, null);
+    }
+
+    @Test
+    void eventIsTextOnlyAndPastDatesAreRejectedInMoscowTime() {
+        assertThrows(IllegalArgumentException.class, () -> service.submitEvent(10L, event(1)));
+        service.submitEvent(10L, event(2));
+        verify(sender).sendCatalogReview(eq(20L), eq(1L), contains("время уточняется"), isNull());
+        verifyNoInteractions(calendar);
+        service.decide(20L, 1L, null);
+        verify(calendar).publishSubmission(event(2));
+    }
+
+    @Test
+    void rejectionSendsPrivateReasonAndDoesNotPublish() {
+        service.submitEvent(10L, event(3));
+        assertTrue(service.decide(20L, 1L, "Укажите <адрес>"));
+        verifyNoInteractions(coaches, catalog, calendar);
+        verify(queue).delete(pending);
+        verify(events).publishEvent(argThat((CatalogSubmissionService.Decision d) ->
+                d.author().equals(10L) && d.text().contains("Укажите &lt;адрес&gt;") && !d.text().contains("одобрена")));
+    }
+}

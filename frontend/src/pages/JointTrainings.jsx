@@ -291,7 +291,7 @@ const JointTrainings = () => {
         )}
       </Page>
 
-      {!showForm && <Fab label="Создать тренировку" onClick={openCreate} data-tour="fab-create" />}
+      {!showForm && <Fab label="Создать тренировку" onClick={openCreate} />}
 
       <Modal
         open={showForm}
@@ -310,7 +310,7 @@ const JointTrainings = () => {
           <Field label="Описание">
             <Textarea value={formData.description} onChange={setField('description')} required />
           </Field>
-          <FieldRow>
+          <FieldRow className="schedule-row">
             <Field label="Дата">
               <Input type="date" value={formData.date} onChange={setField('date')} required />
             </Field>

@@ -90,7 +90,7 @@ const EventEditor = () => {
           <form onSubmit={save} className="event-editor">
             <Field label="Название"><Input aria-label="Название" value={form.name} onChange={change('name')} required maxLength={255} disabled={saving} /></Field>
             <Field label="Описание"><Textarea aria-label="Описание" value={form.description} onChange={change('description')} required maxLength={10000} rows={5} disabled={saving} /></Field>
-            <FieldRow>
+            <FieldRow className="schedule-row">
               <Field label="Дата"><Input aria-label="Дата" type="date" value={form.date} onChange={change('date')} required disabled={saving} /></Field>
               <Field label="Время (если известно)"><Input aria-label="Время" type="time" step="1" value={form.time} onChange={change('time')} disabled={saving} /></Field>
             </FieldRow>

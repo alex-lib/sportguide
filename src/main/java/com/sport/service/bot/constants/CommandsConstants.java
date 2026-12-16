@@ -4,6 +4,16 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 public final class CommandsConstants {
+    public static final String APPROVE_SUBMISSION = "CATALOG_OK:";
+    public static final String REJECT_SUBMISSION = "CATALOG_NO:";
+    public static final String APPROVE_LABEL = "✔️ Одобрить";
+    public static final String REJECT_LABEL = "❌ Отклонить";
+    public static final String REJECTION_PROMPT = "Ответьте на это сообщение причиной отказа по заявке №";
+    public static final String REVIEW_PHOTO = "Фото к заявке №";
+    public static final String REVIEW_APPROVED = "✅ Опубликовано";
+    public static final String REVIEW_REJECTED = "Заявка отклонена";
+    public static final String REVIEW_PROCESSED = "Заявка уже обработана";
+    public static final String REVIEW_FAILURE = "Не удалось обработать заявку. Повторите попытку.";
     public static final String CALLBACK_MALE = "MALE";
     public static final String CALLBACK_FEMALE = "FEMALE";
     public static final String CALLBACK_TRUE = "true";
@@ -267,7 +277,9 @@ public final class CommandsConstants {
             🌤 Прогноз погоды для планирования тренировок
             🔔 Персональная настройка уведомлений
 
-            💬 <i>Хочешь стать тренером в приложении, предложить спортивное место, событие или сотрудничество? Свяжись с администратором.</i>""";
+            ➕ <i>Предложи место или событие, создай совместную тренировку или заполни анкету тренера. Для этого нажми «+» в правом нижнем углу нужного раздела приложения.</i>
+
+            💬 <i>По вопросам сотрудничества выбери «Связаться с админом» в меню бота.</i>""";
 
     public static final String APP = "app";
     public static final String APP_DESCRIPTION = "Open SportGuide Web App";

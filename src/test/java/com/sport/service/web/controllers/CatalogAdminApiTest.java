@@ -27,6 +27,7 @@ import com.auth0.jwt.algorithms.Algorithm;
 import com.sport.service.configurations.SecurityConfiguration;
 import com.sport.service.exceptions.GlobalExceptionHandler;
 import com.sport.service.exceptions.NotFoundException;
+import com.sport.service.services.CatalogSubmissionService;
 import com.sport.service.services.CoachService;
 import com.sport.service.services.PlaceService;
 import com.sport.service.web.models.place.ListPlaceResponse;
@@ -49,13 +50,16 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 
 @SpringJUnitConfig({SecurityConfiguration.class, CatalogAdminApiTest.Config.class})
 @WebAppConfiguration
-@TestPropertySource(properties = "jwt.secret=catalog-admin-tests-secret-at-least-32-bytes")
+@TestPropertySource(properties = {"jwt.secret=catalog-admin-tests-secret-at-least-32-bytes", "telegram.secondAdminId=20"})
 class CatalogAdminApiTest {
     @Test
     void coachRangesAreBoundAndPassedToService() throws Exception {
@@ -157,13 +161,14 @@ class CatalogAdminApiTest {
     @Qualifier("springSecurityFilterChain")
     Filter security;
 
+    @Autowired CatalogSubmissionService submissions;
     @Autowired PlaceService places;
     @Autowired CoachService coaches;
     private MockMvc mvc;
 
     @BeforeEach
     void setup() {
-        reset(places, coaches);
+        reset(places, coaches, submissions);
         mvc = MockMvcBuilders.webAppContextSetup(context).addFilters(security).build();
     }
 
@@ -326,6 +331,47 @@ class CatalogAdminApiTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void subscriberCanOnlySubmitWithRequiredPhotosAndAuthenticatedIdentity() throws Exception {
+        String coach = """
+                {"username":"@trainer","name":"Тренер","sportTypes":["YOGA","FITNESS"],
+                 "description":"Занятия","age":30,"sex":"MALE","yearsOfExperience":5,
+                 "education":"Спортивное","phoneNumber":"+79991234567","workPlaceIds":[],"otherWorkPlaces":"Зал, Мира 2"}
+                """;
+        String place = PLACE.replace("{", "{\"description\":\"Спорт\",");
+        var bytes = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(120, 120, BufferedImage.TYPE_INT_RGB), "jpg", bytes);
+        var photo = new MockMultipartFile("photo", "photo.jpg", "image/jpeg", bytes.toByteArray());
+        var invalidPhoto = new MockMultipartFile("photo", "photo.jpg", "image/jpeg", new byte[]{1, 2, 3});
+        for (String catalog : List.of("coaches", "places")) {
+            String url = "/api/submissions/" + catalog;
+            var body = data(catalog.equals("coaches") ? coach : place);
+            mvc.perform(multipart(url).file(body).file(photo)).andExpect(status().isUnauthorized());
+            mvc.perform(multipart(url).file(body).header("Authorization", token("SUBSCRIBER"))).andExpect(status().isBadRequest());
+            mvc.perform(multipart(url).file(body).file(invalidPhoto).header("Authorization", token("SUBSCRIBER"))).andExpect(status().isBadRequest());
+            mvc.perform(multipart(url).file(body).file(photo).header("Authorization", token("SUBSCRIBER"))).andExpect(status().isAccepted());
+        }
+        verify(submissions).submitCoach(eq(10L), any(), any(byte[].class));
+        verify(submissions).submitPlace(eq(10L), any(), any(byte[].class));
+        verifyNoInteractions(coaches, places);
+    }
+
+    @Test
+    void eventsUseJsonOnlyAndRejectUnsafeLinks() throws Exception {
+        String event = """
+                {"name":"Матч","description":"Вход свободный","district":"CENTRALNYY",
+                 "placeName":"Стадион","address":"Мира 1","date":"2099-12-10","link":"https://example.org"}
+                """;
+        String url = "/api/submissions/events";
+        mvc.perform(post(url).contentType("application/json").content(event).header("Authorization", token("SUBSCRIBER")))
+                .andExpect(status().isAccepted());
+        mvc.perform(post(url).contentType("application/json").content(event.replace("https:", "javascript:"))
+                        .header("Authorization", token("SUBSCRIBER"))).andExpect(status().isBadRequest());
+        mvc.perform(multipart(url).file(data(event)).header("Authorization", token("SUBSCRIBER")))
+                .andExpect(status().isUnsupportedMediaType());
+        verify(submissions).submitEvent(eq(10L), any());
+    }
+
     private MockMultipartFile data(String json) {
         return new MockMultipartFile(
                 "data", "data.json", "application/json", json.getBytes(StandardCharsets.UTF_8));
@@ -343,8 +389,13 @@ class CatalogAdminApiTest {
 
     @Configuration
     @EnableWebMvc
-    @Import({PlaceController.class, CoachController.class, GlobalExceptionHandler.class})
+    @Import({CatalogSubmissionController.class, PlaceController.class, CoachController.class, GlobalExceptionHandler.class})
     static class Config {
+        @Bean
+        CatalogSubmissionService submissions() {
+            return mock(CatalogSubmissionService.class);
+        }
+
         @Bean
         PlaceService places() {
             return mock(PlaceService.class);

@@ -146,6 +146,7 @@ const CatalogEditor = ({ catalog }) => {
                 <fieldset className="catalog-options"><legend>Места работы</legend>
                   {workPlaces.length ? workPlaces.map((name) => <label key={name}><input type="checkbox" checked={form.workPlacesNames.includes(name)} onChange={() => toggle('workPlacesNames', name)} />{name}</label>) : <p>Мест пока нет. Их можно добавить в разделе «Места».</p>}
                 </fieldset>
+                <Field label="Другие залы и адреса"><Textarea aria-label="Другие залы и адреса" rows={3} value={form.otherWorkPlaces || ''} onChange={change('otherWorkPlaces')} maxLength={500} /></Field>
                 {textField('monthsForSubscriptionToBeCoach', 'Срок публикации, месяцев', { type: 'number', required: true, min: 1, max: 120 })}
                 {id && <p className="catalog-hint">При изменении срока он отсчитывается от сегодняшнего дня.</p>}
                 <label className="catalog-check"><input type="checkbox" checked={form.showInWeb} onChange={(event) => setForm((current) => ({ ...current, showInWeb: event.target.checked }))} />Показывать анкету в приложении</label>

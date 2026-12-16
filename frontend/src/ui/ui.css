@@ -585,6 +585,32 @@
 .field-row > * {
   flex: 1;
 }
+.field-row.schedule-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 152px), 1fr));
+  gap: 12px;
+  align-items: end;
+}
+.schedule-row > .field,
+.schedule-row .input {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+.schedule-row .input {
+  display: block;
+  height: 48px;
+  padding-inline: 10px;
+}
+.schedule-row .input::-webkit-date-and-time-value {
+  min-width: 0;
+  text-align: left;
+}
+[data-theme="dark"] .schedule-row .input {
+  color-scheme: dark;
+}
+
 
 /* Range slider */
 .range-wrap {

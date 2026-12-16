@@ -24,6 +24,7 @@ const CoachWorkPlaces = ({ coach, detailed = false, compact = false }) => {
       ) : coach.workPlacesNames?.length > 0 && (
         <CardText>{coach.workPlacesNames.join(', ')}</CardText>
       )}
+      {coach.otherWorkPlaces && <CardText><span style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{coach.otherWorkPlaces}</span></CardText>}
       {mapPlace && <MapView places={[mapPlace]} />}
     </>
   );
