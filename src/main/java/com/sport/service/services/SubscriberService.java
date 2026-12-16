@@ -68,9 +68,9 @@ public class SubscriberService {
                         .role(RoleType.SUBSCRIBER)
                         .getEvents(true)
                         .getWeather(true)
-                        .getPlaces(false)
-                        .getCoaches(false)
-                        .getJointTrainings(false)
+                        .getPlaces(true)
+                        .getCoaches(true)
+                        .getJointTrainings(true)
                         .build();
         subscriberRepository.save(transientSubscriber);
         log.info("New user is saved - {}", user.getId());

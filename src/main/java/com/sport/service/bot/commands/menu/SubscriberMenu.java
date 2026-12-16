@@ -44,8 +44,8 @@ public class SubscriberMenu {
 
         ReplyKeyboardMarkup replyKeyboardMarkup = new ReplyKeyboardMarkup();
         replyKeyboardMarkup.setResizeKeyboard(true);
-        replyKeyboardMarkup.setOneTimeKeyboard(false);
-        replyKeyboardMarkup.setIsPersistent(true);
+        replyKeyboardMarkup.setOneTimeKeyboard(true);
+        replyKeyboardMarkup.setIsPersistent(false);
         replyKeyboardMarkup.setKeyboard(keyboard);
         answer.setReplyMarkup(replyKeyboardMarkup);
     }

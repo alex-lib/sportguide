@@ -59,8 +59,8 @@ public class AdminMenu {
 
         ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
         keyboardMarkup.setResizeKeyboard(true);
-        keyboardMarkup.setOneTimeKeyboard(false);
-        keyboardMarkup.setIsPersistent(true);
+        keyboardMarkup.setOneTimeKeyboard(true);
+        keyboardMarkup.setIsPersistent(false);
         keyboardMarkup.setKeyboard(keyboard);
         answer.setReplyMarkup(keyboardMarkup);
     }
