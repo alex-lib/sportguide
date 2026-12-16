@@ -1,5 +1,6 @@
 package com.sport.service.bot.commands.menu;
 
+import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.bot.constants.MenuConstants;
 
 import lombok.RequiredArgsConstructor;
@@ -16,6 +17,9 @@ public class AdminMenu {
     private final SendMessage answer;
 
     public void getAdminMenu() {
+        KeyboardRow row8 = new KeyboardRow();
+        row8.add(CommandsConstants.APP_BUTTON_TEXT);
+
         KeyboardRow row1 = new KeyboardRow();
         row1.add(MenuConstants.CHOOSE_PLACE);
         row1.add(MenuConstants.UPCOMING_EVENTS);
@@ -44,6 +48,7 @@ public class AdminMenu {
         row7.add(MenuConstants.CREATE_EVENT_FROM_TEXT);
 
         List<KeyboardRow> keyboard = new ArrayList<>();
+        keyboard.add(row8);
         keyboard.add(row1);
         keyboard.add(row2);
         keyboard.add(row3);
@@ -55,6 +60,7 @@ public class AdminMenu {
         ReplyKeyboardMarkup keyboardMarkup = new ReplyKeyboardMarkup();
         keyboardMarkup.setResizeKeyboard(true);
         keyboardMarkup.setOneTimeKeyboard(false);
+        keyboardMarkup.setIsPersistent(true);
         keyboardMarkup.setKeyboard(keyboard);
         answer.setReplyMarkup(keyboardMarkup);
     }

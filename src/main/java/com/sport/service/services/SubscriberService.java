@@ -4,6 +4,7 @@ import com.sport.service.bot.TelegramMessageSender;
 import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.entities.Subscriber;
 import com.sport.service.entities.enums.subscriber.RoleType;
+import com.sport.service.repositories.PlaceRepository;
 import com.sport.service.repositories.SubscriberRepository;
 import com.sport.service.utils.BeanUtils;
 
@@ -26,12 +27,25 @@ public class SubscriberService {
     private final TelegramMessageSender sender;
     private final NotificationSenderService notificationSenderService;
     private final NotificationCreatorService notificationCreatorService;
+    private final PlaceRepository placeRepository;
 
     @Value("${telegram.mainAdminId}")
     private String adminId;
 
     @Transactional
     public void addSubscriber(User user) {
+        if (saveSubscriber(user)) {
+            sendGreeting(user.getId());
+        }
+    }
+
+    public void sendGreeting(Long chatId) {
+        String greeting = CommandsConstants.GREETING_MESSAGE.formatted(placeRepository.count());
+        sender.sendMiniAppMessage(chatId, greeting);
+    }
+
+    @Transactional
+    public boolean saveSubscriber(User user) {
         Optional<Subscriber> subscriber = subscriberRepository.findById(user.getId());
 
         if (subscriber.isPresent()) {
@@ -42,40 +56,27 @@ public class SubscriberService {
                             .lastName(user.getLastName())
                             .build();
             updateSubscriber(updatedSubscriber, user.getId());
+            return false;
         }
 
-        if (subscriber.isEmpty()) {
-            Subscriber transientSubscriber =
-                    Subscriber.builder()
-                            .username(user.getUserName())
-                            .id(user.getId())
-                            .firstName(user.getFirstName())
-                            .lastName(user.getLastName())
-                            .role(RoleType.SUBSCRIBER)
-                            .getEvents(true)
-                            .getWeather(true)
-                            .getPlaces(false)
-                            .getCoaches(false)
-                            .getJointTrainings(false)
-                            .build();
-            subscriberRepository.save(transientSubscriber);
-            log.info("New user is saved - {}", user.getId());
+        Subscriber transientSubscriber =
+                Subscriber.builder()
+                        .username(user.getUserName())
+                        .id(user.getId())
+                        .firstName(user.getFirstName())
+                        .lastName(user.getLastName())
+                        .role(RoleType.SUBSCRIBER)
+                        .getEvents(true)
+                        .getWeather(true)
+                        .getPlaces(false)
+                        .getCoaches(false)
+                        .getJointTrainings(false)
+                        .build();
+        subscriberRepository.save(transientSubscriber);
+        log.info("New user is saved - {}", user.getId());
 
-            sendNewUserAlert(transientSubscriber);
-
-            String greetingMessage =
-                    user.getUserName() != null
-                            ? "<i>Привет</i> @"
-                                    + user.getUserName()
-                                    + " \uD83D\uDC4B"
-                                    + "\n"
-                                    + CommandsConstants.GREETING_MESSAGE
-                            : "<i>Привет</i> \uD83D\uDC4B"
-                                    + "\n"
-                                    + CommandsConstants.GREETING_MESSAGE;
-
-            sender.sendMessageWithoutPhoto(user.getId(), greetingMessage);
-        }
+        sendNewUserAlert(transientSubscriber);
+        return true;
     }
 
     public boolean checkIfAdmin(long userId) {

@@ -1,25 +1,35 @@
 package com.sport.service.bot;
 
+import com.sport.service.bot.constants.CommandsConstants;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
+import org.telegram.telegrambots.meta.api.objects.webapp.WebAppInfo;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiRequestException;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class TelegramMessageSender {
     private final ApplicationContext context;
+
+    @Value("${webapp.url}")
+    private String webappUrl;
 
     private SportGuideBot getBot() {
         return context.getBean(SportGuideBot.class);
@@ -66,6 +76,15 @@ public class TelegramMessageSender {
                     e.getClass().getSimpleName());
             return NotificationSendResult.retry();
         }
+    }
+
+    public void sendMiniAppMessage(Long chatId, String text) {
+        InlineKeyboardButton button = InlineKeyboardButton.builder()
+                .text(CommandsConstants.APP_BUTTON_TEXT)
+                .webApp(new WebAppInfo(webappUrl))
+                .build();
+        InlineKeyboardMarkup keyboard = new InlineKeyboardMarkup(List.of(List.of(button)));
+        sendMessageWithoutPhoto(SendMessage.builder().chatId(chatId).text(text).replyMarkup(keyboard).build());
     }
 
     public void sendMessageWithoutPhoto(Long userId, String message) {

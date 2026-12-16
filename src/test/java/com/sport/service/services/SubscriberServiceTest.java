@@ -2,6 +2,7 @@ package com.sport.service.services;
 
 import com.sport.service.bot.TelegramMessageSender;
 import com.sport.service.entities.Subscriber;
+import com.sport.service.repositories.PlaceRepository;
 import com.sport.service.repositories.SubscriberRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -24,7 +25,8 @@ import static org.mockito.Mockito.never;
 class SubscriberServiceTest {
     private final SubscriberRepository repository = mock(SubscriberRepository.class);
     private final SubscriberService service = new SubscriberService(repository,
-            mock(TelegramMessageSender.class), mock(NotificationSenderService.class), mock(NotificationCreatorService.class));
+            mock(TelegramMessageSender.class), mock(NotificationSenderService.class), mock(NotificationCreatorService.class),
+            mock(PlaceRepository.class));
 
     @ParameterizedTest
     @ValueSource(strings = {"@Coach_Name", "Coach_Name", "  @Coach_Name  "})

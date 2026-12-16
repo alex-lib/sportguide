@@ -30,6 +30,7 @@ public class ButtonToCommandMapper {
         BUTTON_COMMANDS.put(MenuConstants.SEND_MESSAGE_TO_ALL_USERS, "/" + CommandsConstants.SEND_MESSAGE_TO_ALL_USERS);
         BUTTON_COMMANDS.put(MenuConstants.CREATE_TRAINING_PROGRAM, "/" + CommandsConstants.CREATE_TRAINING_PROGRAM);
         BUTTON_COMMANDS.put(MenuConstants.APP, "/" + CommandsConstants.APP);
+        BUTTON_COMMANDS.put(CommandsConstants.APP_BUTTON_TEXT, MenuConstants.APP);
     }
 
     public static String mapButtonToCommand(String buttonText) {
