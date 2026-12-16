@@ -11,6 +11,7 @@ import com.sport.service.bot.TelegramMessageSender;
 import com.sport.service.bot.commands.UtilMethods;
 import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.dto.MessageDto;
+import com.sport.service.repositories.PlaceRepository;
 import com.sport.service.repositories.SubscriberRepository;
 import com.sport.service.services.NotificationCreatorService;
 import com.sport.service.services.NotificationSenderService;
@@ -37,7 +38,8 @@ class SendMessageToAllUsersCommandTest {
         NotificationSenderService notifications = mock(NotificationSenderService.class);
         SubscriberService subscribers =
                 new SubscriberService(
-                        repository, sender, notifications, mock(NotificationCreatorService.class));
+                        repository, sender, notifications, mock(NotificationCreatorService.class),
+                        mock(PlaceRepository.class));
         CommandStateStore state = mock(CommandStateStore.class);
         MessageSession sessions = mock(MessageSession.class);
         AbsSender telegram = mock(AbsSender.class);

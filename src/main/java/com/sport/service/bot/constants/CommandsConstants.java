@@ -19,7 +19,7 @@ public final class CommandsConstants {
 
     public static final String MENU = "menu";
     public static final String MENU_DESCRIPTION = "Show user menu with buttons";
-    public static final String MENU_MESSAGE = "Меню с кнопками представлены ниже ⬇\uFE0F";
+    public static final String MENU_MESSAGE = "Меню бота ⬇\uFE0F";
 
     public static final String GET_PLACE = "get_place";
     public static final String GET_PLACE_DESCRIPTION = "Let user to get an appropriate sport places";
@@ -253,22 +253,24 @@ public final class CommandsConstants {
 
     public static final String GREETING_MESSAGE =
             """
-\s
-<i>Меня зовут</i> <b>SportGuide</b> - <i>спортивный бро bot :)</i>
+            👋 <b>Добро пожаловать в SportGuide!</b>
 
-<i>Я постараюсь быть тебе полезным, что я могу сейчас:</i>
+            Спортивная жизнь Воронежа в Telegram.
 
-<i>- уведомлять о грядущих спортивных событиях</i> \uD83C\uDFC6
-<i>- рассказать другим спортикам о твоем спортивном событии</i> \uD83D\uDCE8
-<i>- найти спортивные/активные места, если тебе захочется найти другое место для тренировки/активити</i> ⛳\uFE0F
-<i>- высылать прогноз погоды на грядущий день, что бы ты с самого утра мог решить где будет тебе комфортнее заниматься</i> \uD83C\uDF21
-<i>- создать тренировку длю любого вида спорта, навыка, мышц и т.д.</i> \uD83E\uDD16
+            📍 Спортивных мест в каталоге — <b>%d</b>
+            🗺 Интерактивная карта с поиском мест поблизости
+            📅 Афиша спортивных событий
+            🔎 Удобный поиск и фильтры
+            🤝 Поиск компании и создание совместных тренировок
+            🏅 Подбор тренеров и прямая связь с ними
+            🤖 Персональные тренировки от ИИ
+            🌤 Прогноз погоды для планирования тренировок
+            🔔 Персональная настройка уведомлений
 
-<i>Я пока только изучаю город, поэтому если ты знаешь интересное спортивное место - будет здорово если ты сообщишь об этом моему напарнику /menu, заранее спасибо :)</i>
-\s""";
+            💬 <i>Хочешь стать тренером в приложении, предложить спортивное место, событие или сотрудничество? Свяжись с администратором.</i>""";
 
     public static final String APP = "app";
-    public static final String APP_DESCRIPTION = "Open Sportguide Web App";
-    public static final String APP_MESSAGE = "🚀 Приложение Sportguide";
-    public static final String APP_BUTTON_TEXT = "🚀 Sportguide";
+    public static final String APP_DESCRIPTION = "Open SportGuide Web App";
+    public static final String APP_MESSAGE = "Нажми кнопку ниже, чтобы открыть SportGuide в Telegram.";
+    public static final String APP_BUTTON_TEXT = "🚀 Открыть SportGuide";
 }

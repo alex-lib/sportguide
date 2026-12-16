@@ -48,12 +48,15 @@ public class StartCommand implements IBotCommand {
                 AdminMenu adminMenu = new AdminMenu(answer);
                 adminMenu.getAdminMenu();
             } else {
-                subscriberService.addSubscriber(user);
+                subscriberService.saveSubscriber(user);
                 answer.setText(MenuConstants.SUBSCRIBER_MENU);
                 SubscriberMenu subscriberMenu = new SubscriberMenu(answer);
                 subscriberMenu.getSubscriberMenu();
             }
             sender.sendMessageWithoutPhoto(answer);
+            if (message.isUserMessage()) {
+                subscriberService.sendGreeting(chatId);
+            }
         } catch (Exception e) {
             log.error("Error occurred in /start command", e);
         }

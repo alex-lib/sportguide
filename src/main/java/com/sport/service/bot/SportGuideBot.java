@@ -130,22 +130,22 @@ public class SportGuideBot extends TelegramLongPollingCommandBot {
             long userId = message.getFrom().getId();
             String text = message.getText();
 
-            if (jointTrainingRejectingSession.isWaiting(Long.valueOf(secondAdminId))) {
-                var session = jointTrainingRejectingSession.get(Long.valueOf(secondAdminId));
-                Long jtId = session.getJointTrainingId();
-                jointTrainingService.rejectJointTraining(jtId, text);
-                sender.sendMessageWithoutPhoto(
-                        Long.valueOf(secondAdminId),
-                        notificationCreatorService.createJointTrainingRejectionConfirmation(
-                                jtId, text));
-                jointTrainingRejectingSession.clear(Long.valueOf(secondAdminId));
-                return;
-            }
-
             String mappedCommand = ButtonToCommandMapper.mapButtonToCommand(text);
             if (mappedCommand != null) {
                 commandStateStore.clearCurrentCommand(userId);
                 dispatchCommand(mappedCommand, update);
+                return;
+            }
+
+            if (Long.toString(userId).equals(secondAdminId) && jointTrainingRejectingSession.isWaiting(userId)) {
+                var session = jointTrainingRejectingSession.get(userId);
+                Long jtId = session.getJointTrainingId();
+                jointTrainingService.rejectJointTraining(jtId, text);
+                sender.sendMessageWithoutPhoto(
+                        userId,
+                        notificationCreatorService.createJointTrainingRejectionConfirmation(
+                                jtId, text));
+                jointTrainingRejectingSession.clear(userId);
                 return;
             }
 
