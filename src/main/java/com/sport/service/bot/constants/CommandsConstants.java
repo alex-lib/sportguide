@@ -271,6 +271,8 @@ public final class CommandsConstants {
 
     public static final String APP = "app";
     public static final String APP_DESCRIPTION = "Open SportGuide Web App";
-    public static final String APP_MESSAGE = "Нажми кнопку ниже, чтобы открыть SportGuide в Telegram.";
+    public static final String APP_MESSAGE = "Открой SportGuide или забери стикеры 👇";
     public static final String APP_BUTTON_TEXT = "🚀 Открыть SportGuide";
+    public static final String STICKERS_BUTTON_TEXT = "🎁 Забрать стикеры";
+    public static final String STICKERS_URL = "https://t.me/addstickers/SportGuide";
 }
