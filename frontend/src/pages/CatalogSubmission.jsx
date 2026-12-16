@@ -193,14 +193,14 @@ const CatalogSubmission = ({ catalog }) => {
   };
 
   return <>
-    <PageHeader title={titles[catalog]} />
+    <PageHeader className="form-header" title={titles[catalog]} />
     <Page>
       {done ? <Card className="submission-success">
         <h2 role="status">Заявка отправлена</h2>
         <p>Администратор проверит данные. Бот сообщит решение в Telegram.</p>
         <Button to={'/' + catalog} fullWidth replace>{labels[catalog]}</Button>
       </Card> : <form onSubmit={submit} className="submission-form">
-        <fieldset disabled={saving}>
+        <fieldset className="form-fields" disabled={saving}>
           {isCoach ? <CoachFields /> : <LocationFields event={isEvent} />}
           {!isEvent && <Field label={isCoach ? 'Фото тренера' : 'Фото места'}>
             <Input type="file" aria-label="Фото" required accept="image/jpeg,image/png,image/webp" disabled={preparing} onChange={choosePhoto} />

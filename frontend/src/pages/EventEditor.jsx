@@ -78,7 +78,7 @@ const EventEditor = () => {
 
   return (
     <>
-      <PageHeader eyebrow="Редактирование" title="Событие" />
+      <PageHeader className="form-header" eyebrow="Редактирование" title="Событие" />
       <Page>
         {error && <div role="alert"><ErrorBanner>{error}</ErrorBanner></div>}
         {(!form || conflict) && (

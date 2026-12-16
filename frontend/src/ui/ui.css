@@ -19,6 +19,9 @@
   padding: 18px 22px 6px;
   background: var(--bg);
 }
+.page-header.form-header {
+  padding-inline: var(--page-gutter);
+}
 
 .page-header .nav-row {
   display: flex;
@@ -65,7 +68,7 @@
 /* ----------------------------------------------------------- Body */
 
 .page-body {
-  padding: 14px 18px calc(var(--tabbar-height) + 28px);
+  padding: 14px var(--page-gutter) calc(var(--tabbar-height) + 28px);
 }
 
 .section-label {
@@ -542,6 +545,16 @@
 .field {
   margin-bottom: 14px;
 }
+.form-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.form-fields .field,
+.form-fields .field-row {
+  margin: 0;
+  min-width: 0;
+}
 .field label {
   font-size: var(--text-base);
   font-weight: 700;
@@ -594,7 +607,7 @@
 .schedule-row > .field {
   margin: 0;
 }
-#jt-form .schedule-row {
+#jt-form:not(.form-fields) .schedule-row {
   margin-bottom: 14px;
 }
 .schedule-row > .field,
@@ -997,6 +1010,12 @@
   overflow-y: auto;
   padding: 18px;
 }
+.modal-body.training-create {
+  padding: env(safe-area-inset-top) 0 calc(env(safe-area-inset-bottom) + 18px);
+}
+.training-create form {
+  padding: 14px var(--page-gutter) 0;
+}
 .modal-footer {
   padding: 12px 18px calc(env(safe-area-inset-bottom) + 14px);
   border-top: 0.5px solid var(--sep);
@@ -1275,7 +1294,8 @@
 .settings-theme-option:focus-within { outline: 2px solid var(--brand); outline-offset: -4px; }
 
 /* Shared screen layout and interaction states. */
-.app-shell > main { max-width: 1120px; margin-inline: auto; }
+.app-shell > main,
+.training-create > * { max-width: 1120px; margin-inline: auto; }
 :where(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 3px;

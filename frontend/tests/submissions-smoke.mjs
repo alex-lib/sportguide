@@ -27,6 +27,7 @@ try {
     };
   });
   const sent = [];
+  const trainings = [];
   const completed = [];
   const tips = {
     'joint-trainings': 'Ищешь компанию для тренировки? Нажми «+», укажи место и время. После проверки другие участники смогут тебе написать.',
@@ -39,6 +40,10 @@ try {
     const req = route.request();
     const url = new URL(req.url());
     if (url.pathname.startsWith('/api/')) {
+      if (url.pathname === '/api/joint-trainings' && req.method() === 'POST') {
+        trainings.push(req.postDataJSON());
+        return route.fulfill({ status: 200, json: {} });
+      }
       if (url.pathname === '/api/tours/record') {
         completed.push(url.searchParams.get('route'));
         return route.fulfill({ status: 200, body: '' });
@@ -85,6 +90,26 @@ try {
   };
   const control = key => page.locator('[name="' + key + '"]');
   const fill = (key, value) => control(key).fill(value);
+  const checkCreationLayout = async () => {
+    for (const width of [320, 375, 430, 768, 1440]) {
+      await page.setViewportSize({ width, height: 812 });
+      const [title, label, input, submit, cancel] = await page.evaluate(() => {
+        const form = document.querySelector('.form-fields');
+        return [
+          document.querySelector('.form-header h1'), form.querySelector('.field label'),
+          form.querySelector('input'), ...form.querySelectorAll(':scope > button'),
+        ].map(el => el.getBoundingClientRect().toJSON());
+      });
+      assert.equal(title.left, label.left);
+      assert.equal(title.left, input.left);
+      assert(title.right <= width && title.bottom < label.top);
+      assert.equal(submit.left, title.left);
+      assert.equal(cancel.left, title.left);
+      assert.equal(submit.width, cancel.width);
+      assert(submit.bottom < cancel.top && cancel.right <= width);
+    }
+    await page.setViewportSize({ width: 375, height: 812 });
+  };
   const checkSchedule = async selector => {
     for (const width of [320, 360, 375, 390, 430, 768]) {
       await page.setViewportSize({ width, height: 812 });
@@ -117,14 +142,34 @@ try {
       form.closest('.modal').getAnimations().map(animation => animation.finished)
     ));
     await checkSchedule('#jt-form');
+    await page.getByRole('heading', { name: 'Совместная тренировка', exact: true }).waitFor();
+    await checkCreationLayout();
     const trainingBackground = page.locator('.modal > .app-atmosphere');
     await trainingBackground.waitFor();
     assert.deepEqual(await trainingBackground.boundingBox(), { x: 0, y: 0, ...page.viewportSize() });
     await page.getByRole('button', { name: 'Отмена', exact: true }).click();
     await trainingBackground.waitFor({ state: 'detached' });
+    assert.equal(trainings.length, 0);
+    await page.locator('button.fab[data-tour="fab-create"]').click();
+    const training = page.locator('#jt-form');
+    await training.locator('input[type=text]').first().fill('Утренняя пробежка');
+    await training.locator('textarea').fill('Лёгкий темп');
+    await date.fill('2099-12-30');
+    await time.fill('09:30');
+    await training.locator('select').first().selectOption({ index: 1 });
+    await training.locator('input[type=text]').nth(1).fill('Парк');
+    await training.locator('select').last().selectOption('CENTRALNYY');
+    await training.locator('input[type=text]').last().fill('Мира, 1');
+    await training.locator('input[type=tel]').fill('9991234567');
+    await training.getByRole('button', { name: 'Отправить', exact: true }).click();
+    await training.waitFor({ state: 'detached' });
+    assert.equal(trainings.length, 1);
+    assert.equal(trainings[0].title, 'Утренняя пробежка');
+    assert.equal(trainings[0].phoneNumber, '+79991234567');
     for (const [i, catalog] of ['coaches', 'places', 'events'].entries()) {
       await openForm(catalog);
       await fill('name', 'Спорт');
+      await checkCreationLayout();
       await fill('description', 'Групповые занятия');
       assert.equal(await page.locator('input[type=file]').count(), catalog === 'events' ? 0 : 1);
       assert.equal(await control('coordinates').count(), catalog === 'places' ? 1 : 0);

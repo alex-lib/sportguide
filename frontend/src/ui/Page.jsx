@@ -11,8 +11,8 @@ export const Page = ({ children, className = '', ...rest }) => (
  * PageHeader - large-title header with optional eyebrow, an action slot
  * (e.g. an IconButton) and arbitrary children below the title (search, chips).
  */
-export const PageHeader = ({ eyebrow, eyebrowIcon, title, action, children }) => (
-  <div className="page-header">
+export const PageHeader = ({ eyebrow, eyebrowIcon, title, action, className = '', children }) => (
+  <div className={`page-header ${className}`.trim()}>
     <div className="nav-row">
       <div>
         {eyebrow && (
