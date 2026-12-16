@@ -72,7 +72,7 @@ class MiniAppLaunchTest {
     }
 
     @Test
-    void firstStartRegistersOnceAndEndsWithOneWelcomeButton() throws Exception {
+    void firstStartRegistersOnceAndOffersMiniAppAndStickers() throws Exception {
         new StartCommand(subscribers, sender).processMessage(bot, message, new String[0]);
 
         assertNewSubscriberNotifications();
@@ -238,10 +238,20 @@ class MiniAppLaunchTest {
         assertEquals("HTML", request.getParseMode());
         assertEquals(text, request.getText());
         InlineKeyboardMarkup inline = assertInstanceOf(InlineKeyboardMarkup.class, request.getReplyMarkup());
-        var button = inline.getKeyboard().getFirst().getFirst();
+        var rows = inline.getKeyboard();
+        assertEquals(2, rows.size());
+        assertEquals(1, rows.getFirst().size());
+        assertEquals(1, rows.getLast().size());
+        var button = rows.getFirst().getFirst();
         assertEquals("🚀 Открыть SportGuide", button.getText());
         assertEquals(APP_URL, button.getWebApp().getUrl());
         assertNull(button.getUrl());
         assertNull(button.getCallbackData());
+
+        var stickers = rows.getLast().getFirst();
+        assertEquals("🎁 Забрать стикеры", stickers.getText());
+        assertEquals("https://t.me/addstickers/SportGuide", stickers.getUrl());
+        assertNull(stickers.getWebApp());
+        assertNull(stickers.getCallbackData());
     }
 }

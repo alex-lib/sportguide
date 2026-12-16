@@ -79,11 +79,15 @@ public class TelegramMessageSender {
     }
 
     public void sendMiniAppMessage(Long chatId, String text) {
-        InlineKeyboardButton button = InlineKeyboardButton.builder()
+        InlineKeyboardButton appButton = InlineKeyboardButton.builder()
                 .text(CommandsConstants.APP_BUTTON_TEXT)
                 .webApp(new WebAppInfo(webappUrl))
                 .build();
-        InlineKeyboardMarkup keyboard = new InlineKeyboardMarkup(List.of(List.of(button)));
+        InlineKeyboardButton stickersButton = InlineKeyboardButton.builder()
+                .text(CommandsConstants.STICKERS_BUTTON_TEXT)
+                .url(CommandsConstants.STICKERS_URL)
+                .build();
+        InlineKeyboardMarkup keyboard = new InlineKeyboardMarkup(List.of(List.of(appButton), List.of(stickersButton)));
         sendMessageWithoutPhoto(SendMessage.builder().chatId(chatId).text(text).replyMarkup(keyboard).build());
     }
 
