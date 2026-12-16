@@ -75,7 +75,7 @@ class MiniAppLaunchTest {
     void firstStartRegistersOnceAndEndsWithOneWelcomeButton() throws Exception {
         new StartCommand(subscribers, sender).processMessage(bot, message, new String[0]);
 
-        verify(repository).save(any(Subscriber.class));
+        assertNewSubscriberNotifications();
         verify(alerts).sendAdminAlertNotification(any(), eq(20L));
         assertStartMessages(RoleType.SUBSCRIBER);
     }
@@ -106,12 +106,42 @@ class MiniAppLaunchTest {
     @Test
     void registrationOutsideStartAlsoUsesCurrentPlaceCount() throws Exception {
         subscribers.addSubscriber(message.getFrom());
+        assertNewSubscriberNotifications();
         assertLaunch(sentMessages(1).getFirst(), CommandsConstants.GREETING_MESSAGE.formatted(231L));
+    }
+
+    @Test
+    void repeatedStartPreservesNotificationChoices() {
+        Subscriber existing = Subscriber.builder()
+                .id(10L).role(RoleType.SUBSCRIBER)
+                .getEvents(false).getWeather(true).getPlaces(false).getCoaches(true).getJointTrainings(false)
+                .build();
+        when(repository.findById(10L)).thenReturn(Optional.of(existing));
+
+        new StartCommand(subscribers, sender).processMessage(bot, message, new String[0]);
+
+        verify(repository).save(existing);
+        assertFalse(existing.getGetEvents());
+        assertTrue(existing.getGetWeather());
+        assertFalse(existing.getGetPlaces());
+        assertTrue(existing.getGetCoaches());
+        assertFalse(existing.getGetJointTrainings());
+    }
+
+    private void assertNewSubscriberNotifications() {
+        var saved = ArgumentCaptor.forClass(Subscriber.class);
+        verify(repository).save(saved.capture());
+        Subscriber user = saved.getValue();
+        assertTrue(user.getGetEvents());
+        assertTrue(user.getGetWeather());
+        assertTrue(user.getGetPlaces());
+        assertTrue(user.getGetCoaches());
+        assertTrue(user.getGetJointTrainings());
     }
 
     @ParameterizedTest
     @EnumSource(RoleType.class)
-    void menuRestoresPersistentKeyboard(RoleType role) throws Exception {
+    void menuRestoresKeyboardForCurrentRole(RoleType role) throws Exception {
         existingUser(role);
         new MenuCommand(subscribers, sender).processMessage(bot, message, new String[0]);
 
@@ -174,6 +204,10 @@ class MiniAppLaunchTest {
     private void assertStartMessages(RoleType role) throws Exception {
         List<SendMessage> messages = sentMessages(2);
         assertMenu(messages.getFirst(), role);
+        String hint = messages.getFirst().getText();
+        assertTrue(hint.contains("/menu"));
+        assertFalse(hint.contains("Доступные команды"));
+        assertEquals(role == RoleType.ADMIN, hint.contains("Меню администратора"));
         assertLaunch(messages.getLast(), CommandsConstants.GREETING_MESSAGE.formatted(231L));
         assertTrue(messages.getLast().getText().contains("Спортивных мест в каталоге — <b>231</b>"));
         verify(places).count();
@@ -181,8 +215,8 @@ class MiniAppLaunchTest {
 
     private void assertMenu(SendMessage request, RoleType role) {
         ReplyKeyboardMarkup menu = assertInstanceOf(ReplyKeyboardMarkup.class, request.getReplyMarkup());
-        assertTrue(menu.getIsPersistent());
-        assertFalse(menu.getOneTimeKeyboard());
+        assertFalse(menu.getIsPersistent());
+        assertTrue(menu.getOneTimeKeyboard());
         var firstRow = menu.getKeyboard().getFirst();
         assertEquals(1, firstRow.size());
         assertEquals("🚀 Открыть SportGuide", firstRow.getFirst().getText());
@@ -191,7 +225,11 @@ class MiniAppLaunchTest {
         assertTrue(labels.containsAll(List.of(MenuConstants.CHOOSE_PLACE, MenuConstants.UPCOMING_EVENTS,
                 MenuConstants.SUBSCRIBE_TO_NOTIFICATIONS, MenuConstants.UNSUBSCRIBE_TO_NOTIFICATIONS,
                 MenuConstants.CREATE_TRAINING_PROGRAM)));
-        assertEquals(role == RoleType.ADMIN, labels.contains(MenuConstants.CREATE_EVENT));
+        for (String command : List.of(MenuConstants.CREATE_PLACE, MenuConstants.DELETE_PLACE,
+                MenuConstants.CREATE_COACH, MenuConstants.DELETE_COACH, MenuConstants.CREATE_EVENT,
+                MenuConstants.DELETE_EVENT, MenuConstants.CREATE_EVENT_FROM_TEXT, MenuConstants.SEND_MESSAGE_TO_ALL_USERS)) {
+            assertEquals(role == RoleType.ADMIN, labels.contains(command), command);
+        }
         assertEquals(role == RoleType.SUBSCRIBER, labels.contains(MenuConstants.CONTACT_ADMIN));
     }
 
