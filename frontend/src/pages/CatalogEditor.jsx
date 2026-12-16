@@ -116,7 +116,7 @@ const CatalogEditor = ({ catalog }) => {
   const workPlaces = [...new Set([...places.map((place) => place.name), ...(form?.workPlacesNames || [])])];
   return (
     <>
-      <PageHeader eyebrow={id ? 'Редактирование' : 'Создание'} title={isPlace ? 'Место' : 'Тренер'} />
+      <PageHeader className="form-header" eyebrow={id ? 'Редактирование' : 'Создание'} title={isPlace ? 'Место' : 'Тренер'} />
       <Page>
         {error && <div role="alert"><ErrorBanner>{error}</ErrorBanner></div>}
         {!form && <Button onClick={() => setReload((value) => value + 1)}>Повторить загрузку</Button>}

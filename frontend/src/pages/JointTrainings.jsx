@@ -296,15 +296,13 @@ const JointTrainings = () => {
       <Modal
         open={showForm}
         ambient
-        title={editingId ? 'Редактировать' : 'Новая тренировка'}
+        title={editingId ? 'Редактировать' : undefined}
+        bodyClassName={editingId ? '' : 'training-create'}
         onCancel={closeForm}
-        footer={
-          <Button type="submit" form="jt-form" fullWidth>
-            {editingId ? 'Сохранить' : 'Создать'}
-          </Button>
-        }
+        footer={editingId && <Button type="submit" form="jt-form" fullWidth>Сохранить</Button>}
       >
-        <form id="jt-form" onSubmit={handleSubmit}>
+        {!editingId && <PageHeader className="form-header" title="Совместная тренировка" />}
+        <form id="jt-form" className={editingId ? '' : 'form-fields'} onSubmit={handleSubmit}>
           <Field label="Название">
             <Input type="text" value={formData.title} onChange={setField('title')} required />
           </Field>
@@ -365,6 +363,10 @@ const JointTrainings = () => {
               />
             </div>
           </Field>
+          {!editingId && <>
+            <Button type="submit" fullWidth>Отправить</Button>
+            <Button type="button" variant="ghost" fullWidth onClick={closeForm}>Отмена</Button>
+          </>}
         </form>
       </Modal>
     </>
