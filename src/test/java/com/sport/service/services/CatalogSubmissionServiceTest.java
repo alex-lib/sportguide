@@ -45,6 +45,7 @@ import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -133,19 +134,48 @@ class CatalogSubmissionServiceTest {
         verify(catalog).create(form.toPlace(photo));
     }
 
+    @Test
+    void invalidCoordinatesNeverReachModerator() {
+        for (String coordinates : List.of("", " ", "51.65", "NaN, 39", "91, 39", "51, -181", "51,39,12")) {
+            var form = new PlaceSubmission("Зал", "Спорт", District.CENTRALNYY, null, PlaceType.GYM,
+                    false, "Мира 1", null, coordinates);
+            assertThrows(IllegalArgumentException.class, () -> service.submitPlace(10L, form, photo));
+        }
+        verifyNoInteractions(sender, catalog, queue);
+    }
+
     private EventSubmission event(int day) {
-        return new EventSubmission("Забег", "Старт", LocalDate.of(2026, 1, day), null,
-                District.CENTRALNYY, "Мира 1", "Парк", null, null);
+        return new EventSubmission("Забег", "Старт", LocalDate.of(2026, 1, day), LocalTime.of(18, 30),
+                District.CENTRALNYY, "Мира 1", "Парк", null);
+    }
+
+    @Test
+    void missingTimeNeverReachesModerator() {
+        var form = new EventSubmission("Забег", "Старт", LocalDate.of(2026, 1, 3), null,
+                District.CENTRALNYY, "Мира 1", "Парк", null);
+        assertThrows(IllegalArgumentException.class, () -> service.submitEvent(10L, form));
+        verifyNoInteractions(sender, calendar, queue);
     }
 
     @Test
     void eventIsTextOnlyAndPastDatesAreRejectedInMoscowTime() {
         assertThrows(IllegalArgumentException.class, () -> service.submitEvent(10L, event(1)));
         service.submitEvent(10L, event(2));
-        verify(sender).sendCatalogReview(eq(20L), eq(1L), contains("время уточняется"), isNull());
+        assertFalse(pending.getPayload().contains("coordinates"));
+        verify(sender).sendCatalogReview(eq(20L), eq(1L),
+                argThat(text -> text.contains("18:30") && !text.contains("Координаты")), isNull());
         verifyNoInteractions(calendar);
         service.decide(20L, 1L, null);
         verify(calendar).publishSubmission(event(2));
+    }
+
+    @Test
+    void canApprovePendingEventFromOlderClientWithoutUsingCoordinates() {
+        service.submitEvent(10L, event(3));
+        String oldPayload = "{\"coordinates\":\"51.65, 39.15\"," + pending.getPayload().substring(1);
+        ReflectionTestUtils.setField(pending, "payload", oldPayload);
+        assertTrue(service.decide(20L, 1L, null));
+        verify(calendar).publishSubmission(event(3));
     }
 
     @Test

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import WebApp from '@twa-dev/sdk';
 import { apiService } from '../services/api.js';
+import CoordinatesField from '../components/CoordinatesField.jsx';
 import { DISTRICTS, SUBDISTRICTS, PLACE_TYPES, SPORT_TYPES, SEX_OPTIONS, OUTDOOR_OPTIONS } from '../constants/filters.js';
 import { Page, PageHeader, Button, Card, Field, FieldRow, Input, Textarea, Select, ErrorBanner, Icon } from '../ui';
 import './CatalogSubmission.css';
@@ -95,7 +96,7 @@ const LocationFields = ({ event }) => {
     {event ? <>
       <FieldRow className="schedule-row">
         <Text name="date" label="Дата" type="date" min={today} />
-        <Text name="time" label="Время, если известно" type="time" required={false} />
+        <Text name="time" label="Время" type="time" />
       </FieldRow>
       <Text name="placeName" label="Место проведения" maxLength={255} />
     </> : <>
@@ -106,7 +107,7 @@ const LocationFields = ({ event }) => {
     {!event && <Text name="subdistrict" label="Подрайон, если известен" required={false}
       options={SUBDISTRICTS.filter(d => d.value !== 'ALL_SUBDISTRICTS')} />}
     <Text name="address" label="Адрес" maxLength={255} placeholder="Улица и номер дома" />
-    <Text name="coordinates" label="Координаты, если известны" required={false} maxLength={100} placeholder="51.65, 39.15" />
+    {!event && <CoordinatesField />}
     <Text name="description" label="Описание" rows={5} maxLength={1500} />
     <Text name={event ? 'link' : 'webSite'} label={event ? 'Ссылка на событие, если есть' : 'Сайт, если есть'}
       type="url" required={false} maxLength={600} placeholder="https://…" />
@@ -184,14 +185,15 @@ const CatalogSubmission = ({ catalog }) => {
       window.scrollTo(0, 0);
     } catch (failure) {
       const status = failure.response?.status;
-      setError(status === 400 ? (failure.response.data?.error === 'Bad Request' || !failure.response.data?.error
-        ? 'Проверьте поля, формат ссылки и координаты.' : failure.response.data.error)
+      const detail = failure.response?.data?.error;
+      const hint = catalog === 'places' ? 'Проверьте поля, формат ссылки и координаты.' : 'Проверьте заполнение полей.';
+      setError(status === 400 ? (detail && detail !== 'Bad Request' ? detail : hint)
         : 'Не удалось отправить заявку. Данные остались в форме. Попробуйте ещё раз.');
     } finally { pending.current = false; setSaving(false); }
   };
 
   return <>
-    <PageHeader eyebrow="На проверку" title={titles[catalog]} />
+    <PageHeader title={titles[catalog]} />
     <Page>
       {done ? <Card className="submission-success">
         <h2 role="status">Заявка отправлена</h2>
@@ -205,10 +207,9 @@ const CatalogSubmission = ({ catalog }) => {
             {preparing && <p role="status">Подготавливаем фото…</p>}
             {preview && <img className="catalog-photo-preview" src={preview} alt="Ваше фото" />}
           </Field>}
-          <p className="catalog-hint">{isCoach ? 'После одобрения фото, телефон и Telegram будут видны в анкете.' : 'После одобрения заявка появится в приложении.'} Решение придёт в Telegram.</p>
           {error && <div role="alert"><ErrorBanner>{error}</ErrorBanner></div>}
           <Button type="submit" fullWidth disabled={saving || preparing || (!isEvent && !photo)}>
-            {saving ? 'Отправляем…' : 'Отправить на проверку'}
+            {saving ? 'Отправляем…' : 'Отправить'}
           </Button>
           <Button type="button" variant="ghost" fullWidth onClick={() => navigate('/' + catalog, { replace: true })}>Отмена</Button>
         </fieldset>

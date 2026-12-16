@@ -44,7 +44,7 @@ class EventEditingApiTest {
             """
             {"version":0,"name":"Матч","description":"Описание","date":"2026-11-07","time":"14:00",
              "district":"SOVETSKYY","address":"ул. Писателя Маршака, 1г","placeName":"Стадион Факел",
-             "link":"https://fakelfc.ru/matches/2997","coordinates":"51.65, 39.15"}
+             "link":"https://fakelfc.ru/matches/2997"}
             """;
     @Autowired WebApplicationContext context;
 
@@ -105,7 +105,7 @@ class EventEditingApiTest {
                         argThat(
                                 request ->
                                         request.time().getHour() == 14
-                                                && request.coordinates().equals("51.65, 39.15")));
+                                                && request.placeName().equals("Стадион Факел")));
     }
 
     @Test
@@ -115,7 +115,7 @@ class EventEditingApiTest {
                     "{}",
                     BODY.replace("SOVETSKYY", "ALL_DISTRICTS"),
                     BODY.replace("https://fakelfc.ru/matches/2997", "javascript:alert(1)"),
-                    BODY.replace("51.65, 39.15", "NaN, 300"),
+                    BODY.replace("Стадион Факел", " "),
                     BODY.replace("14:00", "29:00")
                 }) {
             mvc.perform(
@@ -129,14 +129,14 @@ class EventEditingApiTest {
     }
 
     @Test
-    void adminCanSaveEventWithTimeStillUnknown() throws Exception {
+    void adminCannotSaveEventWithoutTime() throws Exception {
         mvc.perform(
                         put("/api/events/1")
                                 .header("Authorization", token("ADMIN"))
                                 .contentType("application/json")
                                 .content(BODY.replace("\"14:00\"", "null")))
-                .andExpect(status().isOk());
-        verify(service).updateEvent(eq(1L), argThat(request -> request.time() == null));
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(service);
     }
 
     private String token(String role) {

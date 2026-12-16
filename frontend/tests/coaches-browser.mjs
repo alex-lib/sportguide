@@ -54,6 +54,9 @@ try {
   await page.getByText('Тренер с местами', { exact: true }).waitFor();
   assert.equal(await page.locator('[data-tour="coach-card"]').count(), 3);
   const firstCard = page.locator('[data-tour="coach-card"]').first();
+  const openCard = firstCard.getByRole('link', { name: 'Открыть карточку', exact: true });
+  assert.equal(await openCard.locator('svg').count(), 0);
+  assert.equal(await openCard.evaluate(el => getComputedStyle(el).justifyContent), 'center');
   await firstCard.getByText('Фитнес', { exact: true }).waitFor();
   await firstCard.getByText('8 лет опыта', { exact: true }).waitFor();
   await firstCard.locator('img.coach-mini-photo').waitFor();

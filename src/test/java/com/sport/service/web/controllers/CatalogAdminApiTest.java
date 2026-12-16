@@ -294,6 +294,7 @@ class CatalogAdminApiTest {
                     "{}",
                     PLACE.replace("SOVETSKYY", "ALL_DISTRICTS"),
                     PLACE.replace("51.65, 39.15", "NaN, 300"),
+                    PLACE.replace("51.65, 39.15", ""),
                     PLACE.replace("\"coordinates\"", "\"webSite\"")
                 }) {
             mvc.perform(
@@ -343,6 +344,11 @@ class CatalogAdminApiTest {
         ImageIO.write(new BufferedImage(120, 120, BufferedImage.TYPE_INT_RGB), "jpg", bytes);
         var photo = new MockMultipartFile("photo", "photo.jpg", "image/jpeg", bytes.toByteArray());
         var invalidPhoto = new MockMultipartFile("photo", "photo.jpg", "image/jpeg", new byte[]{1, 2, 3});
+        for (String value : List.of("null", "\"  \"")) {
+            var incomplete = data(place.replace("\"51.65, 39.15\"", value));
+            mvc.perform(multipart("/api/submissions/places").file(incomplete).file(photo).header("Authorization", token("SUBSCRIBER")))
+                    .andExpect(status().isBadRequest());
+        }
         for (String catalog : List.of("coaches", "places")) {
             String url = "/api/submissions/" + catalog;
             var body = data(catalog.equals("coaches") ? coach : place);
@@ -360,9 +366,11 @@ class CatalogAdminApiTest {
     void eventsUseJsonOnlyAndRejectUnsafeLinks() throws Exception {
         String event = """
                 {"name":"Матч","description":"Вход свободный","district":"CENTRALNYY",
-                 "placeName":"Стадион","address":"Мира 1","date":"2099-12-10","link":"https://example.org"}
+                 "placeName":"Стадион","address":"Мира 1","date":"2099-12-10","time":"18:30","link":"https://example.org"}
                 """;
         String url = "/api/submissions/events";
+        mvc.perform(post(url).contentType("application/json").content(event.replace("\"time\":\"18:30\",", ""))
+                        .header("Authorization", token("SUBSCRIBER"))).andExpect(status().isBadRequest());
         mvc.perform(post(url).contentType("application/json").content(event).header("Authorization", token("SUBSCRIBER")))
                 .andExpect(status().isAccepted());
         mvc.perform(post(url).contentType("application/json").content(event.replace("https:", "javascript:"))

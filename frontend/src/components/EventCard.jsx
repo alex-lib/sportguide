@@ -43,7 +43,7 @@ const EventCard = ({ event, canEdit }) => {
       ) : <CardText className="event-card-description-text">{event.description}</CardText>)}
 
       {hasDetails && <Button href={event.link} target="_blank" rel="noopener noreferrer" variant="warm" fullWidth className="event-card-open" data-tour="event-details">
-        Подробнее<Icon name="arrow-right" size={17} />
+        Подробнее
       </Button>}
       {canEdit && event.id != null && <Button to={`/events/${event.id}/edit`} variant="tint" size="sm" fullWidth>
         <Icon name="pencil" size={15} />Редактировать событие
