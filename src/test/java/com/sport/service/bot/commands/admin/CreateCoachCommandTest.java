@@ -38,6 +38,7 @@ import com.sport.service.entities.Subscriber;
 import com.sport.service.entities.enums.coach.Sex;
 import com.sport.service.entities.enums.common.SportType;
 import com.sport.service.services.CoachService;
+import com.sport.service.services.CatalogSubmissionService;
 import com.sport.service.services.JointTrainingService;
 import com.sport.service.services.NotificationCreatorService;
 import com.sport.service.services.PlaceService;
@@ -128,7 +129,7 @@ class CreateCoachCommandTest {
                         mock(JointTrainingService.class),
                         mock(JointTrainingRejectingSession.class),
                         sender,
-                        mock(NotificationCreatorService.class));
+                        mock(NotificationCreatorService.class), mock(CatalogSubmissionService.class));
         ReflectionTestUtils.setField(bot, "secondAdminId", "10");
         Update update = new Update();
         update.setMessage(message(MenuConstants.CREATE_COACH));

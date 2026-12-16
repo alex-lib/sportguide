@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import CoachMiniCard from '../components/CoachMiniCard.jsx';
 import './Coaches.css';
@@ -8,6 +9,7 @@ import { SPORT_TYPES, SEX_OPTIONS } from '../constants/filters.js';
 import {
   Page,
   PageHeader,
+  Fab,
   Button,
   EmptyState,
   ErrorBanner,
@@ -17,6 +19,7 @@ import { rangeError } from '../utils/filterRanges.js';
 import { pluralRu } from '../utils/plural.js';
 
 const Coaches = () => {
+  const navigate = useNavigate();
   const canManage = useCatalogPermissions('coaches');
   const [coaches, setCoaches] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -140,6 +143,7 @@ const Coaches = () => {
           </div>
         )}
       </Page>
+      <Fab label="Создать анкету тренера" onClick={() => navigate('/coaches/submit')} />
     </>
   );
 };

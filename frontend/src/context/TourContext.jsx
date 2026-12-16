@@ -1,108 +1,59 @@
-import { useRef, useEffect, useState, useCallback } from 'react';
+import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import Joyride from 'react-joyride';
+import Joyride, { EVENTS, STATUS } from 'react-joyride';
 import { apiService } from '../services/api.js';
 import TourTooltip from '../ui/TourTooltip.jsx';
 
 export const TourContext = () => null;
 
-export const TourProvider = ({ children }) => {
-  return children;
-};
+export const TourProvider = ({ children }) => children;
 
 export const TourPage = () => {
-  const location = useLocation();
+  const { pathname } = useLocation();
+  const route = pathname.slice(1);
+  // Only top-level pages have tours. Remount to avoid carrying steps between tabs.
+  return route.includes('/') ? null : <RouteTour key={route} route={route} />;
+};
+
+const RouteTour = ({ route }) => {
   const [steps, setSteps] = useState([]);
-  const [skip, setSkip] = useState(false);
-  const [stepCount, setStepCount] = useState(-1);
-  const tourFinishedRef = useRef(false);
-
-  const route = location.pathname === '/' ? '' : location.pathname.substring(1);
-
-  useEffect(() => {
-    setSkip(false);
-    setSteps([]);
-    setStepCount(-1);
-    tourFinishedRef.current = false;
-  }, [route]);
 
   useEffect(() => {
     let cancelled = false;
-
-    apiService.isTourShown(route)
-      .then((isShown) => {
-        if (cancelled) return;
-        if (isShown) {
-          console.log('Tour: already shown for', route);
-          setSkip(true);
-          return;
-        }
-        return apiService.getTourSteps(route);
-      })
-      .then((data) => {
-        if (cancelled) return;
-        if (data && data.length > 0) {
-          const formatted = data.map(step => ({
-            target: step.target,
-            content: step.content,
-            placement: step.placement || 'bottom',
-            primary: step.isPrimary || false,
-          }));
-          console.log('Tour: loaded', formatted.length, 'steps for', route);
-          formatted.forEach((step, i) => {
-            const el = document.querySelector(step.target);
-            console.log(`Tour: step ${i} "${step.target}" found:`, !!el);
-          });
-          setSteps(formatted);
-          setStepCount(formatted.length);
-        } else {
-          console.log('Tour: no steps for', route);
-          setSkip(true);
-          setStepCount(0);
-        }
-      })
-      .catch((e) => {
-        console.error('Tour error:', e);
-        setSkip(true);
-        setStepCount(0);
-      });
-
+    const load = async () => {
+      if (await apiService.isTourShown(route) || cancelled) return;
+      const data = await apiService.getTourSteps(route);
+      if (cancelled) return;
+      setSteps(data.map(step => {
+        const isCreateButton = step.target === '[data-tour="fab-create"]';
+        return {
+          target: step.target,
+          content: step.content,
+          placement: step.placement || 'bottom',
+          primary: step.isPrimary || false,
+          disableBeacon: isCreateButton,
+          disableScrolling: isCreateButton,
+          isFixed: isCreateButton,
+        };
+      }));
+    };
+    load().catch(error => console.error('Tour load failed', error));
     return () => { cancelled = true; };
   }, [route]);
 
-  const callback = useCallback((data) => {
-    console.log('Joyride:', data.status, 'index:', data.index);
-    if (data.status === 'finished') {
-      apiService.syncTourShown(route).catch((e) => {
-        console.error('Tour: failed to sync:', e);
-      });
-      tourFinishedRef.current = true;
-    }
-    if (data.status === 'stalled') {
-      const step = steps[data.index];
-      console.warn('Stalled at step', data.index, step?.target);
-      if (step) {
-        const el = document.querySelector(step.target);
-        console.warn('Element found:', !!el, el);
-      }
-    }
-    if (data.status === 'error') {
-      console.error('Tour error:', data);
-    }
-  }, [route, steps]);
+  const onTourEvent = ({ type, status }) => {
+    if (type !== EVENTS.TOUR_END || ![STATUS.FINISHED, STATUS.SKIPPED].includes(status)) return;
+    setSteps([]);
+    apiService.syncTourShown(route).catch(error => console.error('Tour sync failed', error));
+  };
 
-  const shouldRun = stepCount > 0 && !tourFinishedRef.current && !skip;
-  const joyrideKey = stepCount > 0 ? `${route}-${stepCount}` : `${route}-idle`;
-
+  if (!steps.length) return null;
   return (
     <Joyride
-      key={joyrideKey}
-      steps={shouldRun ? steps : []}
-      callback={callback}
-      run={shouldRun}
+      steps={steps}
+      callback={onTourEvent}
       continuous
       showSkipButton
-      scrollToFirstStepDuringMount
       spotlightClicks={false}
       tooltipComponent={TourTooltip}
       floaterProps={{ styles: { floater: { filter: 'none' } } }}

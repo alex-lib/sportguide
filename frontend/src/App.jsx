@@ -11,6 +11,7 @@ import CatalogEditor from './pages/CatalogEditor.jsx';
 import EventEditor from './pages/EventEditor.jsx';
 import Places from './pages/Places.jsx';
 import JointTrainings from './pages/JointTrainings.jsx';
+import CatalogSubmission from './pages/CatalogSubmission.jsx';
 import Coaches from './pages/Coaches.jsx';
 import CoachProfile from './pages/CoachProfile.jsx';
 import Settings from './pages/Settings.jsx';
@@ -169,14 +170,17 @@ function App() {
           <Routes>
             <Route path="/settings" element={<Settings />} />
             <Route path="/" element={<Home />} />
+            <Route path="/events/submit" element={<CatalogSubmission key="submit-events" catalog="events" />} />
             <Route path="/events" element={<Events />} />
             <Route path="/events/:id/edit" element={<EventEditor />} />
             <Route path="/places/new" element={<CatalogEditor key="places-new" catalog="places" />} />
             <Route path="/places/:id/edit" element={<CatalogEditor key="places-edit" catalog="places" />} />
+            <Route path="/places/submit" element={<CatalogSubmission key="submit-places" catalog="places" />} />
             <Route path="/places" element={<Places />} />
             <Route path="/joint-trainings" element={<JointTrainings />} />
             <Route path="/coaches/new" element={<CatalogEditor key="coaches-new" catalog="coaches" />} />
             <Route path="/coaches/:id/edit" element={<CatalogEditor key="coaches-edit" catalog="coaches" />} />
+            <Route path="/coaches/submit" element={<CatalogSubmission key="submit-coaches" catalog="coaches" />} />
             <Route path="/coaches" element={<Coaches />} />
             <Route path="/coaches/:id" element={<CoachProfile />} />
             <Route path="*" element={<Navigate to="/" replace />} />

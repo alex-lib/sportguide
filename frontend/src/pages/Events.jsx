@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { apiService } from '../services/api.js';
 import FilterPanel from '../components/FilterPanel.jsx';
@@ -8,6 +9,7 @@ import { toLocalISODate } from '../utils/date.js';
 import {
   Page,
   PageHeader,
+  Fab,
   Button,
   EmptyState,
   ErrorBanner,
@@ -15,6 +17,7 @@ import {
 } from '../ui';
 
 const Events = () => {
+  const navigate = useNavigate();
   const [events, setEvents] = useState([]);
   const [canEdit, setCanEdit] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -119,6 +122,7 @@ const Events = () => {
           </div>
         )}
       </Page>
+      <Fab label="Предложить событие" onClick={() => navigate('/events/submit')} />
     </>
   );
 };

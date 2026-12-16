@@ -19,6 +19,7 @@ import com.sport.service.bot.commands.menu.SubscriberMenu;
 import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.bot.constants.MenuConstants;
 import com.sport.service.services.CoachService;
+import com.sport.service.services.CatalogSubmissionService;
 import com.sport.service.services.JointTrainingService;
 import com.sport.service.services.NotificationCreatorService;
 import com.sport.service.services.SubscriberService;
@@ -84,7 +85,7 @@ class DeleteCoachCommandTest {
                         mock(JointTrainingService.class),
                         mock(JointTrainingRejectingSession.class),
                         sender,
-                        mock(NotificationCreatorService.class));
+                        mock(NotificationCreatorService.class), mock(CatalogSubmissionService.class));
         ReflectionTestUtils.setField(bot, "secondAdminId", "10");
         Update update = new Update();
         update.setMessage(message(MenuConstants.DELETE_COACH));

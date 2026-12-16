@@ -1,10 +1,10 @@
 import axios from 'axios';
-import { API_ENDPOINTS } from '../config/api.js';
+import { API_BASE_URL, API_ENDPOINTS } from '../config/api.js';
 
 class ApiService {
   constructor() {
     this.api = axios.create({
-      baseURL: API_ENDPOINTS.AUTH.TELEGRAM.split('/api')[0],
+      baseURL: API_BASE_URL,
       headers: {
         'Content-Type': 'application/json',
       },
@@ -122,6 +122,15 @@ class ApiService {
 
   async getCoachProfile(id) {
     return (await this.api.get(`${API_ENDPOINTS.COACHES}/${encodeURIComponent(id)}/profile`)).data;
+  }
+
+  async submitCatalog(catalog, data, photo) {
+    const url = '/api/submissions/' + catalog;
+    if (catalog === 'events') return this.api.post(url, data);
+    const body = new FormData();
+    body.append('data', new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    body.append('photo', photo, 'photo.jpg');
+    return this.api.post(url, body, { headers: { 'Content-Type': undefined } });
   }
 
   async saveCatalogItem(catalog, id, data, photo) {

@@ -1,13 +1,17 @@
 package com.sport.service.bot;
 
 import com.sport.service.bot.constants.CommandsConstants;
+import com.sport.service.services.CatalogSubmissionService.Decision;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationContext;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionalEventListener;
+import org.springframework.web.server.ResponseStatusException;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.send.SendPhoto;
 import org.telegram.telegrambots.meta.api.objects.InputFile;
@@ -75,6 +79,34 @@ public class TelegramMessageSender {
                     userId,
                     e.getClass().getSimpleName());
             return NotificationSendResult.retry();
+        }
+    }
+
+    @TransactionalEventListener
+    public void sendDecision(Decision decision) {
+        sendMessageWithoutPhoto(decision.author(), decision.text());
+    }
+
+    public void sendCatalogReview(Long moderator, Long id, String text, byte[] photo) {
+        var approve = InlineKeyboardButton.builder().text(CommandsConstants.APPROVE_LABEL)
+                .callbackData(CommandsConstants.APPROVE_SUBMISSION + id).build();
+        var reject = InlineKeyboardButton.builder().text(CommandsConstants.REJECT_LABEL)
+                .callbackData(CommandsConstants.REJECT_SUBMISSION + id).build();
+        var review = SendMessage.builder().chatId(moderator).parseMode("HTML").text(text)
+                .disableWebPagePreview(true).replyMarkup(new InlineKeyboardMarkup(List.of(List.of(approve, reject)))).build();
+        try {
+            // Telegram captions are shorter than the form. Attach the controls to the full text.
+            if (photo != null) {
+                var image = new SendPhoto();
+                image.setChatId(moderator);
+                image.setCaption(CommandsConstants.REVIEW_PHOTO + id);
+                image.setPhoto(new InputFile(new ByteArrayInputStream(photo), "submission.jpg"));
+                review.setReplyToMessageId(getBot().execute(image).getMessageId());
+            }
+            getBot().execute(review);
+        } catch (TelegramApiException e) {
+            log.warn("Cannot deliver submission {} to moderator: {}", id, e.getClass().getSimpleName());
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Telegram delivery failed");
         }
     }
 

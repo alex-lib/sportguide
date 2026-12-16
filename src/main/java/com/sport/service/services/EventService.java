@@ -7,6 +7,7 @@ import com.sport.service.entities.enums.common.District;
 import com.sport.service.mappers.event.EventMapper;
 import com.sport.service.repositories.EventRepository;
 import com.sport.service.store.notifications.Notification;
+import com.sport.service.web.models.event.EventSubmission;
 import com.sport.service.web.models.event.EventUpdateRequest;
 import com.sport.service.web.models.event.EventUpdateResponse;
 import com.sport.service.web.models.event.ListEventResponse;
@@ -129,6 +130,25 @@ public class EventService {
             created++;
         }
         return created;
+    }
+
+    void publishSubmission(EventSubmission request) {
+        Event event = Event.builder()
+                .name(request.name().strip())
+                .description(request.description().strip())
+                .date(request.date())
+                .time(request.time())
+                .placeName(request.placeName().strip())
+                .district(request.district())
+                .address(request.address().strip())
+                .coordinates(request.coordinates() == null || request.coordinates().isBlank() ? null : request.coordinates().strip())
+                .link(request.link() == null || request.link().isBlank() ? null : request.link().strip())
+                .build();
+        if (eventRepository.existsByNameIgnoreCaseAndDateAndTimeAndPlaceNameIgnoreCase(
+                event.getName(), event.getDate(), event.getTime(), event.getPlaceName())) {
+            throw new IllegalArgumentException("Это событие уже есть в афише.");
+        }
+        saveAndAnnounce(event);
     }
 
     private void saveAndAnnounce(Event event) {

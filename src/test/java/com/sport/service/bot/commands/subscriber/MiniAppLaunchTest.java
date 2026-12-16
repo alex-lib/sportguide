@@ -22,6 +22,7 @@ import com.sport.service.entities.Subscriber;
 import com.sport.service.entities.enums.subscriber.RoleType;
 import com.sport.service.repositories.PlaceRepository;
 import com.sport.service.repositories.SubscriberRepository;
+import com.sport.service.services.CatalogSubmissionService;
 import com.sport.service.services.JointTrainingService;
 import com.sport.service.services.NotificationCreatorService;
 import com.sport.service.services.NotificationSenderService;
@@ -157,7 +158,7 @@ class MiniAppLaunchTest {
         when(session.isWaiting(20L)).thenReturn(true);
         when(session.get(20L)).thenReturn(new JointTrainingRejectingDto(20L, 3L, 0L));
         SportGuideBot router = new SportGuideBot("token", "test_bot", List.of(new AppCommand(sender)),
-                mock(CommandStateStore.class), trainings, session, sender, creator);
+                mock(CommandStateStore.class), trainings, session, sender, creator, mock(CatalogSubmissionService.class));
         ReflectionTestUtils.setField(router, "secondAdminId", "20");
         Update update = new Update();
         message.setText(text);
@@ -210,6 +211,8 @@ class MiniAppLaunchTest {
         assertEquals(role == RoleType.ADMIN, hint.contains("Меню администратора"));
         assertLaunch(messages.getLast(), CommandsConstants.GREETING_MESSAGE.formatted(231L));
         assertTrue(messages.getLast().getText().contains("Спортивных мест в каталоге — <b>231</b>"));
+        assertTrue(messages.getLast().getText().contains("нажми «+»"));
+        assertTrue(messages.getLast().getText().contains("По вопросам сотрудничества"));
         verify(places).count();
     }
 

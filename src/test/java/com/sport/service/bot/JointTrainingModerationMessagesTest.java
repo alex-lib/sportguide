@@ -5,6 +5,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.sport.service.dto.JointTrainingRejectingDto;
+import com.sport.service.services.CatalogSubmissionService;
 import com.sport.service.services.JointTrainingService;
 import com.sport.service.services.NotificationCreatorService;
 import com.sport.service.store.commands.CommandStateStore;
@@ -35,7 +36,7 @@ class JointTrainingModerationMessagesTest {
                         trainingService,
                         sessions,
                         sender,
-                        creator);
+                        creator, mock(CatalogSubmissionService.class));
         ReflectionTestUtils.setField(bot, "secondAdminId", "20");
         when(creator.createJointTrainingRejectionPrompt(42L)).thenReturn("Введите причину");
         User moderator = new User();

@@ -21,7 +21,7 @@ public class TourService {
     private final TourRecordService tourRecordService;
 
     @Transactional(readOnly = true)
-    public List<TooltipResponse> getStepsByRoute(String route) {
+    public List<TooltipResponse> getStepsByRoute(Long subscriberId, String route) {
         log.info("TourService.getStepsByRoute: route={}", route);
         Tour tour = tourRepository.findByRoute(route).orElse(null);
         if (tour == null) {
@@ -29,7 +29,9 @@ public class TourService {
             return List.of();
         }
         log.info("TourService.getStepsByRoute: found tour id={} route={}, loading tooltips", tour.getId(), tour.getRoute());
+        int shownRevision = tourRecordService.shownRevision(subscriberId, route);
         var steps = tooltipRepository.findByTourIdOrderByPositionAsc(tour.getId()).stream()
+            .filter(step -> step.getRevision() > shownRevision)
             .map(this::toResponse)
             .toList();
         log.info("TourService.getStepsByRoute: returning {} steps for route={}", steps.size(), route);
@@ -48,7 +50,7 @@ public class TourService {
     @Transactional(readOnly = true)
     public boolean isTourShown(Long subscriberId, String route) {
         log.info("TourService.isTourShown: subscriberId={}, route={}", subscriberId, route);
-        boolean shown = tourRecordService.hasTourBeenShown(subscriberId, route);
+        boolean shown = tourRecordService.shownRevision(subscriberId, route) >= tooltipRepository.latestRevision(route);
         log.info("TourService.isTourShown: subscriberId={}, route={}, alreadyShown={}", subscriberId, route, shown);
         return shown;
     }

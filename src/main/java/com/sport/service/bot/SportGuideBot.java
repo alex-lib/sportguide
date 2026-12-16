@@ -3,8 +3,10 @@ package com.sport.service.bot;
 import com.sport.service.bot.commands.interfaces.CallbackProcessable;
 import com.sport.service.bot.commands.interfaces.PhotoProcessable;
 import com.sport.service.bot.commands.interfaces.TextProcessable;
+import com.sport.service.bot.constants.CommandsConstants;
 import com.sport.service.bot.constants.KeyboardConstants;
 import com.sport.service.mappers.ButtonToCommandMapper;
+import com.sport.service.services.CatalogSubmissionService;
 import com.sport.service.services.JointTrainingService;
 import com.sport.service.services.NotificationCreatorService;
 import com.sport.service.store.commands.CommandStateStore;
@@ -16,11 +18,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.telegram.telegrambots.extensions.bots.commandbot.TelegramLongPollingCommandBot;
 import org.telegram.telegrambots.extensions.bots.commandbot.commands.IBotCommand;
+import org.telegram.telegrambots.meta.api.methods.AnswerCallbackQuery;
+import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.DeleteMessage;
 import org.telegram.telegrambots.meta.api.methods.updatingmessages.EditMessageReplyMarkup;
 import org.telegram.telegrambots.meta.api.objects.CallbackQuery;
 import org.telegram.telegrambots.meta.api.objects.Message;
 import org.telegram.telegrambots.meta.api.objects.Update;
+import org.telegram.telegrambots.meta.api.objects.replykeyboard.ForceReplyKeyboard;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.InlineKeyboardMarkup;
 import org.telegram.telegrambots.meta.api.objects.replykeyboard.buttons.InlineKeyboardButton;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
@@ -39,6 +44,7 @@ public class SportGuideBot extends TelegramLongPollingCommandBot {
     private final CommandStateStore commandStateStore;
     private final String botUsername;
 
+    private final CatalogSubmissionService submissions;
     private final JointTrainingService jointTrainingService;
     private final JointTrainingRejectingSession jointTrainingRejectingSession;
     private final TelegramMessageSender sender;
@@ -66,9 +72,11 @@ public class SportGuideBot extends TelegramLongPollingCommandBot {
             JointTrainingService jointTrainingService,
             JointTrainingRejectingSession jointTrainingRejectingSession,
             TelegramMessageSender sender,
-            NotificationCreatorService notificationCreatorService) {
+            NotificationCreatorService notificationCreatorService,
+            CatalogSubmissionService submissions) {
         super(botToken);
         this.botUsername = botUsername;
+        this.submissions = submissions;
         this.commandStateStore = commandStateStore;
         this.jointTrainingService = jointTrainingService;
         this.jointTrainingRejectingSession = jointTrainingRejectingSession;
@@ -96,6 +104,12 @@ public class SportGuideBot extends TelegramLongPollingCommandBot {
 
             long userId = callback.getFrom().getId();
             String data = callback.getData();
+
+            if (data == null) return;
+            if (data.startsWith(CommandsConstants.APPROVE_SUBMISSION) || data.startsWith(CommandsConstants.REJECT_SUBMISSION)) {
+                reviewSubmission(callback, userId, data);
+                return;
+            }
 
             log.info("Callback from user: {}, data: {}", userId, data);
 
@@ -129,6 +143,8 @@ public class SportGuideBot extends TelegramLongPollingCommandBot {
             Message message = update.getMessage();
             long userId = message.getFrom().getId();
             String text = message.getText();
+
+            if (handleSubmissionReply(message, userId)) return;
 
             String mappedCommand = ButtonToCommandMapper.mapButtonToCommand(text);
             if (mappedCommand != null) {
@@ -167,6 +183,53 @@ public class SportGuideBot extends TelegramLongPollingCommandBot {
             if (command instanceof PhotoProcessable photoProcessor) {
                 photoProcessor.processPhotoInput(this, update.getMessage());
             }
+        }
+    }
+
+    private void reviewSubmission(CallbackQuery callback, long userId, String data) {
+        if (!Long.toString(userId).equals(secondAdminId) || !Long.valueOf(userId).equals(callback.getMessage().getChatId())) return;
+        try {
+            execute(AnswerCallbackQuery.builder().callbackQueryId(callback.getId()).build());
+        } catch (TelegramApiException e) {
+            log.warn("Cannot acknowledge moderator callback");
+        }
+        String number = data.substring(data.indexOf(':') + 1);
+        if (!number.matches("[1-9][0-9]{0,17}")) return;
+        if (data.startsWith(CommandsConstants.REJECT_SUBMISSION)) {
+            sender.sendMessageWithoutPhoto(SendMessage.builder()
+                    .chatId(userId)
+                    .text(CommandsConstants.REJECTION_PROMPT + number)
+                    .replyMarkup(ForceReplyKeyboard.builder().forceReply(true).build())
+                    .build());
+        } else {
+            decideSubmission(userId, Long.valueOf(number), null);
+        }
+    }
+
+    private boolean handleSubmissionReply(Message message, long userId) {
+        Message prompt = message.getReplyToMessage();
+        if (prompt == null || !Long.toString(userId).equals(secondAdminId)
+                || !Long.valueOf(userId).equals(message.getChatId()) || prompt.getFrom() == null
+                || !Boolean.TRUE.equals(prompt.getFrom().getIsBot())
+                || !botUsername.replaceFirst("^@", "").equalsIgnoreCase(prompt.getFrom().getUserName())
+                || !prompt.hasText() || !prompt.getText().startsWith(CommandsConstants.REJECTION_PROMPT)) return false;
+        String number = prompt.getText().substring(CommandsConstants.REJECTION_PROMPT.length());
+        if (!number.matches("[1-9][0-9]{0,17}")) return false;
+        decideSubmission(userId, Long.valueOf(number), message.getText().strip());
+        return true;
+    }
+
+    private void decideSubmission(long userId, Long id, String reason) {
+        try {
+            boolean processed = submissions.decide(userId, id, reason);
+            String result = !processed ? CommandsConstants.REVIEW_PROCESSED
+                    : reason == null ? CommandsConstants.REVIEW_APPROVED : CommandsConstants.REVIEW_REJECTED;
+            sender.sendMessageWithoutPhoto(userId, result + " · №" + id);
+        } catch (IllegalArgumentException e) {
+            sender.sendMessageWithoutPhoto(userId, e.getMessage());
+        } catch (RuntimeException e) {
+            log.error("Failed to process submission {}", id, e);
+            sender.sendMessageWithoutPhoto(userId, CommandsConstants.REVIEW_FAILURE);
         }
     }
 

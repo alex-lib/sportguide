@@ -6,7 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
-import jakarta.persistence.Lob;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import lombok.AllArgsConstructor;
@@ -41,7 +40,10 @@ public class Tooltip {
     @Column(name = "target")
     private String target;
 
-    @Lob
+    @Column(name = "revision", nullable = false)
+    @Builder.Default
+    private int revision = 1;
+
     @Column(name = "content", columnDefinition = "TEXT")
     private String content;
 

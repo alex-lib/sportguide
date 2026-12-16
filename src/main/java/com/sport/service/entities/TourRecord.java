@@ -39,6 +39,10 @@ public class TourRecord {
     @Column(name = "route")
     private String route;
 
+    @Column(name = "shown_revision", nullable = false)
+    @Builder.Default
+    private int shownRevision = 1;
+
     @Column(name = "showed_at")
     private LocalDateTime showedAt;
 }

@@ -23,6 +23,7 @@ public class CoachRequest {
 
     private Long subscriberId;
     private String subscriberUsername;
+    private String otherWorkPlaces;
     private String photoUrl;
 
     @NotBlank(message = "Name must be pointed")
