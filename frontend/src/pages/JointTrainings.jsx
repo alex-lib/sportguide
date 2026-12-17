@@ -170,7 +170,6 @@ const JointTrainings = () => {
           (sent ? (
             <Advice
               ids="sent"
-              repeat
               actions={{ sent: () => setSent(false) }}
               onClose={() => setSent(false)}
               fallback={<p role="status">Заявка отправлена</p>}
@@ -184,7 +183,6 @@ const JointTrainings = () => {
         ) : !error && trainings.length === 0 ? (
           <Advice
             ids={!sent && !showForm ? 'team' : null}
-            repeat
             actions={{ team: openCreate }}
             fallback={
               <EmptyState

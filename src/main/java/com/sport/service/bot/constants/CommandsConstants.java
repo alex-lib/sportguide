@@ -249,7 +249,7 @@ public final class CommandsConstants {
 <b>Пример:</b> <i>Тренировка для грудных и трицепса, без прыжков, дома.</i>
 
 Для отмены нажмите /cancel
-Одна генерация в 24 часа. Для администратора ограничений нет.
+Одна генерация в 24 часа.
 \s""";
     public static final String CREATE_TRAINING_PROGRAM_CANCEL = CANCEL_COMMAND;
     public static final String CREATE_TRAINING_PROGRAM_CANCEL_TEXT = "Создание тренировки отменено ❌";

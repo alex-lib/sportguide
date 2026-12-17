@@ -1,4 +1,4 @@
-import { Advice, AssistantSettings } from '../components/Assistant';
+import { Advice } from '../components/Assistant';
 import { useEffect, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { apiService } from '../services/api';
@@ -94,7 +94,6 @@ export default function Settings() {
           </div>}
           <p className="settings-save-status" role="status" aria-live="polite">{status}</p>
         </section>
-        <AssistantSettings />
       </Page>
     </>
   );

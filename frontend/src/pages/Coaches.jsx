@@ -115,9 +115,8 @@ const Coaches = () => {
           <SkeletonList />
         ) : !error && coaches.length === 0 ? (
           <Advice
-            ids={filtered ? 'reset' : mine && offer ? 'createcoaches' : null}
-            repeat={Boolean(filtered)}
-            actions={{ reset: () => openFilters.current(), createcoaches: create }}
+            ids={filtered ? 'noresults' : mine && offer ? 'createcoaches' : null}
+            actions={{ noresults: () => openFilters.current(), createcoaches: create }}
             fallback={
               <EmptyState
                 icon="graduation-cap"
