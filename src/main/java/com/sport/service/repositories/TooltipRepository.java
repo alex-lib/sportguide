@@ -11,7 +11,7 @@ import java.util.List;
 @Repository
 public interface TooltipRepository extends JpaRepository<Tooltip, Long> {
 
-    @Query("SELECT COALESCE(MAX(t.revision), 1) FROM Tooltip t WHERE t.tour.route = :route")
+    @Query("SELECT COALESCE(MAX(t.revision), 0) FROM Tooltip t WHERE t.tour.route = :route")
     int latestRevision(@Param("route") String route);
 
     @Query("SELECT t FROM Tooltip t WHERE t.tour.id = :tourId ORDER BY t.position ASC")

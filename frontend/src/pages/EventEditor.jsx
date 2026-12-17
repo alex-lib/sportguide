@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { apiService } from '../services/api.js';
+import { scheduleForForm } from '../utils/date.js';
 import { DISTRICTS } from '../constants/filters.js';
 import { Page, PageHeader, Button, Field, FieldRow, Input, Textarea, Select, ErrorBanner, Loading } from '../ui';
 
 const toForm = (event) => ({
   version: event.version,
-  ...Object.fromEntries(['name', 'description', 'date', 'time', 'district', 'address', 'placeName', 'link']
+  ...scheduleForForm(event),
+  ...Object.fromEntries(['name', 'description', 'district', 'address', 'placeName', 'link']
     .map((key) => [key, event[key] ?? ''])),
 });
 

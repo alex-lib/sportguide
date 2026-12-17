@@ -58,6 +58,17 @@ public class TourController {
         return isTourShown(auth, "/");
     }
 
+    // Older clients also request tours on individual coach profiles.
+    @GetMapping("/coaches/{coachId:[0-9]+}/shown")
+    public boolean isCoachTourShown(Authentication auth, @PathVariable String coachId) {
+        return isTourShown(auth, "coaches/" + coachId);
+    }
+
+    @GetMapping("/coaches/{coachId:[0-9]+}/steps")
+    public List<TooltipResponse> getCoachTourSteps(Authentication auth, @PathVariable String coachId) {
+        return getTourSteps(auth, "coaches/" + coachId);
+    }
+
     @PostMapping("/record")
     public void recordTourShown(
         Authentication auth,

@@ -9,8 +9,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
-
 @Service
 @RequiredArgsConstructor
 public class TourRecordService {
@@ -27,11 +25,6 @@ public class TourRecordService {
     @Transactional
     public void recordTourShown(Long subscriberId, String route) {
         int latest = tooltipRepository.latestRevision(route);
-        TourRecord record = tourRecordRepository.findBySubscriberIdAndRoute(subscriberId, route)
-                .orElseGet(() -> TourRecord.builder().subscriberId(subscriberId).route(route).shownRevision(0).build());
-        if (record.getShownRevision() >= latest) return;
-        record.setShownRevision(latest);
-        record.setShowedAt(LocalDateTime.now());
-        tourRecordRepository.save(record);
+        if (latest > 0) tourRecordRepository.recordShown(subscriberId, route, latest);
     }
 }
