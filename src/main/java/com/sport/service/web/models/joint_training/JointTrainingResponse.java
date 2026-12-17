@@ -26,4 +26,5 @@ public class JointTrainingResponse {
     private String creatorName;
     private String phoneNumber;
     private String linkToChatWithCreator;
+    private boolean canManage;
 }

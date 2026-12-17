@@ -10,6 +10,7 @@ public class ButtonToCommandMapper {
     private static final Map<String, String> BUTTON_COMMANDS = new HashMap<>();
 
     static {
+        BUTTON_COMMANDS.put(MenuConstants.START_TRAINING, "/" + CommandsConstants.START);
         BUTTON_COMMANDS.put(MenuConstants.START, "/" + CommandsConstants.START);
         BUTTON_COMMANDS.put(MenuConstants.MENU, "/" + CommandsConstants.MENU);
         BUTTON_COMMANDS.put(MenuConstants.CHOOSE_PLACE, "/" + CommandsConstants.GET_PLACE);

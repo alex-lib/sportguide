@@ -1,6 +1,7 @@
 package com.sport.service.web.controllers;
 
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.http.MediaType;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -11,6 +12,12 @@ import java.io.IOException;
 
 final class SubmissionPhoto {
     private SubmissionPhoto() {}
+
+    static MediaType type(byte[] bytes) {
+        if (bytes.length >= 8 && bytes[0] == (byte) 0x89 && bytes[1] == 'P') return MediaType.IMAGE_PNG;
+        if (bytes.length >= 12 && bytes[0] == 'R' && bytes[8] == 'W' && bytes[11] == 'P') return MediaType.valueOf("image/webp");
+        return MediaType.IMAGE_JPEG;
+    }
 
     // The Mini App converts camera images to JPEG. Check dimensions before decoding.
     static byte[] read(MultipartFile file) {

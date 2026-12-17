@@ -352,11 +352,20 @@ class CatalogAdminApiTest {
         for (String catalog : List.of("coaches", "places")) {
             String url = "/api/submissions/" + catalog;
             var body = data(catalog.equals("coaches") ? coach : place);
+            mvc.perform(multipart(url + "/publish").file(body).file(photo).param("months", "120")
+                            .header("Authorization", token("SUBSCRIBER"))).andExpect(status().isForbidden());
+            mvc.perform(multipart(url + "/publish").file(body).file(photo).param("months", "120")
+                            .header("Authorization", token("ADMIN"))).andExpect(status().isCreated());
             mvc.perform(multipart(url).file(body).file(photo)).andExpect(status().isUnauthorized());
             mvc.perform(multipart(url).file(body).header("Authorization", token("SUBSCRIBER"))).andExpect(status().isBadRequest());
             mvc.perform(multipart(url).file(body).file(invalidPhoto).header("Authorization", token("SUBSCRIBER"))).andExpect(status().isBadRequest());
             mvc.perform(multipart(url).file(body).file(photo).header("Authorization", token("SUBSCRIBER"))).andExpect(status().isAccepted());
         }
+        mvc.perform(get("/api/submissions/coaches/reviews").header("Authorization", token("SUBSCRIBER")))
+                .andExpect(status().isForbidden());
+        mvc.perform(multipart("/api/submissions/coaches/42").file(data(coach)).param("version", "3")
+                        .header("Authorization", token("SUBSCRIBER"))).andExpect(status().isAccepted());
+        verify(submissions).submitChanges(eq(10L), eq(42L), eq(3L), any(), isNull());
         verify(submissions).submitCoach(eq(10L), any(), any(byte[].class));
         verify(submissions).submitPlace(eq(10L), any(), any(byte[].class));
         verifyNoInteractions(coaches, places);

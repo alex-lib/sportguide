@@ -73,8 +73,24 @@ class MiniAppLaunchTest {
     }
 
     @Test
+    void trainingLinkStartsTheExistingAiCommandInPrivateChat() {
+        existingUser(RoleType.SUBSCRIBER);
+        message.setText("/start training");
+        var training = mock(CreateTrainingProgramCommand.class);
+        var start = new StartCommand(subscribers, sender, training);
+        var router = new SportGuideBot("token", "test_bot", List.of(start), mock(CommandStateStore.class),
+                mock(JointTrainingService.class), mock(JointTrainingRejectingSession.class), sender, creator,
+                mock(CatalogSubmissionService.class));
+        Update update = new Update();
+        update.setMessage(message);
+        router.processNonCommandUpdate(update);
+        verify(training).processMessage(eq(router), eq(message), any(String[].class));
+        verifyNoInteractions(alerts);
+    }
+
+    @Test
     void firstStartRegistersOnceAndOffersMiniAppAndStickers() throws Exception {
-        new StartCommand(subscribers, sender).processMessage(bot, message, new String[0]);
+        new StartCommand(subscribers, sender, mock(CreateTrainingProgramCommand.class)).processMessage(bot, message, new String[0]);
 
         assertNewSubscriberNotifications();
         verify(alerts).sendAdminAlertNotification(any(), eq(20L));
@@ -85,7 +101,7 @@ class MiniAppLaunchTest {
     @EnumSource(RoleType.class)
     void repeatedStartShowsBothButtonsWithoutNewRegistrationAlert(RoleType role) throws Exception {
         existingUser(role);
-        new StartCommand(subscribers, sender).processMessage(bot, message, new String[0]);
+        new StartCommand(subscribers, sender, mock(CreateTrainingProgramCommand.class)).processMessage(bot, message, new String[0]);
 
         assertStartMessages(role);
         verifyNoInteractions(alerts);
@@ -95,7 +111,7 @@ class MiniAppLaunchTest {
     void greetingRefreshesPlaceCountOnEachStart() throws Exception {
         existingUser(RoleType.SUBSCRIBER);
         when(places.count()).thenReturn(99L, 100L);
-        StartCommand start = new StartCommand(subscribers, sender);
+        StartCommand start = new StartCommand(subscribers, sender, mock(CreateTrainingProgramCommand.class));
         start.processMessage(bot, message, new String[0]);
         start.processMessage(bot, message, new String[0]);
 
@@ -119,7 +135,7 @@ class MiniAppLaunchTest {
                 .build();
         when(repository.findById(10L)).thenReturn(Optional.of(existing));
 
-        new StartCommand(subscribers, sender).processMessage(bot, message, new String[0]);
+        new StartCommand(subscribers, sender, mock(CreateTrainingProgramCommand.class)).processMessage(bot, message, new String[0]);
 
         verify(repository).save(existing);
         assertFalse(existing.getGetEvents());
@@ -183,7 +199,7 @@ class MiniAppLaunchTest {
     void groupCommandsDoNotSendPrivateLaunchMessages() throws Exception {
         message.setChat(new Chat(-10L, "group"));
         existingUser(RoleType.SUBSCRIBER);
-        new StartCommand(subscribers, sender).processMessage(bot, message, new String[0]);
+        new StartCommand(subscribers, sender, mock(CreateTrainingProgramCommand.class)).processMessage(bot, message, new String[0]);
         new AppCommand(sender).processMessage(bot, message, new String[0]);
 
         assertEquals("-10", sentMessages(1).getFirst().getChatId());

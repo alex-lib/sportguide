@@ -16,7 +16,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.dao.OptimisticLockingFailureException.class)
     public ResponseEntity<Map<String, String>> handleConcurrentEdit(RuntimeException e) {
         return ResponseEntity.status(409)
-                .body(Map.of("error", "Событие уже изменилось. Загрузите актуальные данные."));
+                .body(Map.of("error", "Данные уже изменились. Загрузите актуальную версию."));
     }
 
     @ExceptionHandler({DateTimeParseException.class, IllegalArgumentException.class})

@@ -1,16 +1,9 @@
 package com.sport.service.repositories;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.sport.service.entities.Tooltip;
-import com.sport.service.entities.Tour;
 import com.sport.service.entities.TourRecord;
 import com.sport.service.services.TourRecordService;
-import com.sport.service.services.TourService;
-import com.sport.service.web.controllers.TourController;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,9 +18,6 @@ import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
 import org.springframework.orm.jpa.SharedEntityManagerCreator;
 import org.springframework.orm.jpa.persistenceunit.PersistenceManagedTypes;
 import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.nio.charset.StandardCharsets;
@@ -49,8 +39,6 @@ class CreationTourJpaTest {
     private final LocalContainerEntityManagerFactoryBean factory = new LocalContainerEntityManagerFactoryBean();
     private JdbcTemplate jdbc;
     private TourRecordService records;
-    private TourService service;
-    private TourController controller;
     private TransactionTemplate transactions;
 
     @BeforeEach
@@ -71,15 +59,12 @@ class CreationTourJpaTest {
         jdbc.execute(migration("V1.0.10__add_creation_tooltips.sql"));
         factory.setDataSource(source);
         factory.setManagedTypes(PersistenceManagedTypes.of(
-                Tour.class.getName(), Tooltip.class.getName(), TourRecord.class.getName()));
+                TourRecord.class.getName()));
         factory.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
         factory.afterPropertiesSet();
         var emf = factory.getObject();
         var repos = new JpaRepositoryFactory(SharedEntityManagerCreator.createSharedEntityManager(emf));
-        var tips = repos.getRepository(TooltipRepository.class);
-        records = new TourRecordService(repos.getRepository(TourRecordRepository.class), tips);
-        service = new TourService(repos.getRepository(TourRepository.class), tips, records);
-        controller = new TourController(service, records);
+        records = new TourRecordService(repos.getRepository(TourRecordRepository.class));
         transactions = new TransactionTemplate(new JpaTransactionManager(emf));
     }
 
@@ -90,22 +75,34 @@ class CreationTourJpaTest {
     }
 
     @Test
-    void existingSubscribersOnlySeeNewStepsAndCompletionIsPerAccountAndRoute() {
-        var user = new JwtAuthenticationToken(Jwt.withTokenValue("test").header("alg", "HS256").subject("10").build());
-        for (String route : List.of("events", "places", "coaches", "joint-trainings")) {
-            assertThat(controller.isTourShown(user, route)).isFalse();
-            assertThat(controller.getTourSteps(user, route)).singleElement().satisfies(step -> {
-                assertThat(step.getTarget()).isEqualTo("[data-tour=\"fab-create\"]");
-                assertThat(step.getPlacement()).isEqualTo("top");
-                assertThat(step.getContent()).contains("«+»");
-            });
-            transactions.executeWithoutResult(status -> controller.recordTourShown(user, route));
-            assertThat(controller.isTourShown(user, route)).isTrue();
-            assertThat(controller.getTourSteps(user, route)).isEmpty();
+    void assistantResetIsScopedToCurrentUserAndDoesNotDeleteLegacyRows() {
+        transactions.executeWithoutResult(status -> {
+            records.updateAssistant(10L, "welcome");
+            records.updateAssistant(10L, "disabled");
+            records.updateAssistant(20L, "settings");
+        });
+        assertThat(records.assistantState(10L)).containsExactlyInAnyOrder("welcome", "disabled");
+        transactions.executeWithoutResult(status -> records.updateAssistant(10L, "enabled"));
+        assertThat(records.assistantState(10L)).containsExactly("welcome");
+        transactions.executeWithoutResult(status -> records.updateAssistant(10L, "reset"));
+        assertThat(records.assistantState(10L)).isEmpty();
+        assertThat(records.assistantState(20L)).containsExactly("settings");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM tour_records WHERE subscriber_id = 10 AND route = '/events'", Integer.class)).isOne();
+    }
+
+    @Test
+    void restoresLegacyTooltipTextWithoutReplayingCompletedTours() throws Exception {
+        String text = "Кнопка «На карте» открывает карту 📍";
+        String oid = jdbc.queryForObject("SELECT lo_from_bytea(0, convert_to(?, 'UTF8'))::text", String.class, text);
+        try {
+            jdbc.update("UPDATE tooltips SET content = ? WHERE revision = 1 AND tour_id = (SELECT id FROM tours WHERE route = '/events')", oid);
+            String restore = migration("V1.0.11__restore_tooltip_text.sql");
+            assertThat(jdbc.update(restore)).isEqualTo(1);
+            assertThat(jdbc.update(restore)).isZero();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM tooltips WHERE content = ?", Integer.class, text)).isOne();
+        } finally {
+            jdbc.queryForObject("SELECT lo_unlink(?::oid)", Integer.class, oid);
         }
-        assertThat(service.getStepsByRoute(20L, "/events")).extracting("content")
-                .hasSize(2).endsWith("Фильтры");
-        assertThat(service.getStepsByRoute(20L, "/joint-trainings")).hasSize(2);
     }
 
     @Test
@@ -120,29 +117,16 @@ class CreationTourJpaTest {
                     } catch (Exception e) {
                         throw new AssertionError(e);
                     }
-                    records.recordTourShown(20L, "/events");
+                    records.updateAssistant(20L, "welcome");
                 })));
             }
             for (var result : results) result.get(15, TimeUnit.SECONDS);
         }
-        String sql = "SELECT showed_at FROM tour_records WHERE subscriber_id = 20 AND route = '/events'";
+        String sql = "SELECT showed_at FROM tour_records WHERE subscriber_id = 20 AND route = '/assistant/welcome'";
         var first = jdbc.queryForObject(sql, LocalDateTime.class);
-        assertThat(records.shownRevision(20L, "/events")).isEqualTo(2);
-        transactions.executeWithoutResult(status -> records.recordTourShown(20L, "/events"));
+        assertThat(records.assistantState(20L)).containsExactly("welcome");
+        transactions.executeWithoutResult(status -> records.updateAssistant(20L, "welcome"));
         assertThat(jdbc.queryForObject(sql, LocalDateTime.class)).isEqualTo(first);
-    }
-
-    @Test
-    void coachProfileWithoutTooltipsIsCompleteAndLeavesNoRecord() throws Exception {
-        var user = new JwtAuthenticationToken(Jwt.withTokenValue("test").header("alg", "HS256").subject("20").build());
-        var mvc = MockMvcBuilders.standaloneSetup(controller).build();
-        mvc.perform(get("/api/tours/coaches/2/shown").principal(user))
-                .andExpect(status().isOk()).andExpect(content().string("true"));
-        mvc.perform(get("/api/tours/coaches/2/steps").principal(user))
-                .andExpect(status().isOk()).andExpect(content().string("[]"));
-        transactions.executeWithoutResult(status -> records.recordTourShown(20L, "/coaches/2"));
-        assertThat(records.shownRevision(20L, "/coaches/2")).isZero();
-        assertThat(service.isTourShown(20L, "/coaches")).isFalse();
     }
 
     private String migration(String file) throws Exception {

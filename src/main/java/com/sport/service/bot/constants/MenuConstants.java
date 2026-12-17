@@ -11,6 +11,7 @@ public final class MenuConstants {
     public static final String SUPPORT_PROJECT = "\uD83C\uDFCB\uFE0F\u200D♂\uFE0F Поддержать проект";
     public static final String CONTACT_ADMIN = "\uD83E\uDE83 Связаться с админом";
     public static final String START = "/start";
+    public static final String START_TRAINING = START + " training";
     public static final String MENU = "/menu";
     public static final String APP = "/app";
     public static final String CREATE_TRAINING_PROGRAM = "\uD83E\uDD16 Создать тренировку";

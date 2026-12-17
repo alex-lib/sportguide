@@ -7,6 +7,8 @@ import com.sport.service.exceptions.GlobalExceptionHandler;
 import com.sport.service.services.NotificationPreferenceService;
 import com.sport.service.services.JointTrainingService;
 import com.sport.service.services.ai.TrainingGenerationService;
+import com.sport.service.web.models.joint_training.JointTrainingResponse;
+import com.sport.service.web.models.joint_training.ListJointTrainingResponse;
 import com.sport.service.web.models.settings.NotificationPreferences;
 import jakarta.servlet.Filter;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +29,7 @@ import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 
 import java.time.Instant;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -110,6 +113,18 @@ class UserSettingsAndAiApiTest {
     private String token(String role) {
         return "Bearer " + JWT.create().withSubject("10").withClaim("role", role)
                 .withExpiresAt(Instant.now().plusSeconds(60)).sign(Algorithm.HMAC256(SECRET));
+    }
+
+    @Test
+    void jointTrainingListUsesAuthenticatedViewer() throws Exception {
+        var own = new JointTrainingResponse();
+        own.setCanManage(true);
+        when(jointTrainings.findAllJointTrainings(null, null, null, null, 10L))
+                .thenReturn(new ListJointTrainingResponse(List.of(own, new JointTrainingResponse())));
+        mvc.perform(get("/api/joint-trainings").param("userId", "999").header("Authorization", token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.list[0].canManage").value(true))
+                .andExpect(jsonPath("$.list[1].canManage").value(false));
     }
 
     @Test

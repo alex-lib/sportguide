@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useImperativeHandle, useRef, useState } from 'react';
 import { rangeError, rangeLabel } from '../utils/filterRanges.js';
 import {
   SearchField,
@@ -33,8 +33,9 @@ const filterActive = (f) => {
   return f.value !== null && f.value !== undefined && f.value !== '';
 };
 
-const FilterPanel = ({ filters, onFilterChange, onReset, searchPlaceholder = 'Поиск', hideQuickChips = false, quickFilters, search = '', onSearch }) => {
+const FilterPanel = ({ openRef, filters, onFilterChange, onReset, searchPlaceholder = 'Поиск', hideQuickChips = false, quickFilters, search = '', onSearch }) => {
   const [sheetOpen, setSheetOpen] = useState(false);
+  useImperativeHandle(openRef, () => () => setSheetOpen(true), []);
   const [searchOpen, setSearchOpen] = useState(false);
   const searchToggle = useRef(null);
   const searchInput = useRef(null);
@@ -152,9 +153,9 @@ const FilterPanel = ({ filters, onFilterChange, onReset, searchPlaceholder = 'П
 
   return (
     <>
-      <div className="filter-toolbar" data-tour={hideQuickChips ? 'chip-rail' : undefined}>
+      <div className="filter-toolbar">
         {searchOpen ? (
-          <div className="filter-search" data-tour="search-field-wrapper">
+          <div className="filter-search">
             <SearchField placeholder={searchPlaceholder} value={search} onChange={onSearch}
               inputRef={searchInput} autoFocus
               onKeyDown={event => {
@@ -170,7 +171,7 @@ const FilterPanel = ({ filters, onFilterChange, onReset, searchPlaceholder = 'П
           </div>
         ) : <>
           {canSearch && <button type="button" ref={searchToggle} className="toolbar-icon" aria-label="Развернуть поиск"
-            data-tour="search-field-wrapper" aria-expanded={false} onClick={() => setSearchOpen(true)}>
+            aria-expanded={false} onClick={() => setSearchOpen(true)}>
             <Icon name="search" size={18} />
           </button>}
           {quickRail}

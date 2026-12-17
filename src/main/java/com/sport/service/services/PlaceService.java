@@ -272,10 +272,9 @@ public class PlaceService {
         String objectName = "places/" + id + "/" + java.util.UUID.randomUUID();
         minioService.uploadFile(objectName, file);
         String url = objectName;
-        if (place != null) {
-            place.setPhotoUrl(url);
-            placeRepository.save(place);
-        }
+        minioService.deleteFile(place.getPhotoUrl());
+        place.setPhotoUrl(url);
+        placeRepository.save(place);
         log.info("Photo uploaded for place '{}': {}", id, objectName);
         return url;
     }

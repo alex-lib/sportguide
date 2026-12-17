@@ -1,24 +1,33 @@
+import Description from './Description';
 import { useUserLocation } from '../context/useUserLocation.js';
 import { distanceBetween, formatDistance } from '../utils/location.js';
 import CatalogPhoto from './CatalogPhoto.jsx';
-import { Card, CardTitle, CardText, PhotoPlaceholder, CardActions, Divider } from '../ui/Card.jsx';
+import { Card, CardTitle, PhotoPlaceholder, CardActions, Divider } from '../ui/Card.jsx';
 import { Pill, MetaLine } from '../ui/Pills.jsx';
 import Button from '../ui/Button.jsx';
 import { placeMap } from '../utils/placeMap.js';
 
 const PlaceCard = ({ place, onShowMap, children, ...props }) => {
-  const outdoor = place.outdoor === 'true' || /улиц/i.test(place.outdoor || '');
+  const outdoor = place.outdoor === true || place.outdoor === 'true' || /улиц/i.test(place.outdoor || '');
   const { location } = useUserLocation();
   const point = placeMap(place.coordinates);
   const canShowMap = point && onShowMap;
   const website = place.webSite && place.webSite !== '-' && place.webSite;
   return (
     <Card {...props}>
-      <CatalogPhoto catalog="places" photoUrl={place.photoUrl} className="card-photo" alt={place.name} fallback={<PhotoPlaceholder icon="building-2" />} />
+      <div className="place-image">
+        <CatalogPhoto
+          catalog="places"
+          photoUrl={place.photoUrl}
+          className="card-photo"
+          alt={place.name}
+          fallback={<PhotoPlaceholder icon="building-2" />}
+        />
+        {place.placeType && <span className="photo-tag">{place.placeType}</span>}
+      </div>
 
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
         <div style={{ flex: 1 }}>
-          {place.placeType && <p className="place-category">{place.placeType}</p>}
           <CardTitle>{place.name}</CardTitle>
         </div>
         <Pill tone="brand" icon={outdoor ? 'land-plot' : 'building'}>
@@ -39,26 +48,26 @@ const PlaceCard = ({ place, onShowMap, children, ...props }) => {
         <p className="place-distance">{formatDistance(distanceBetween(location.position, point.position))} по прямой</p>
       )}
 
-      {place.description && <CardText className="place-summary">{place.description}</CardText>}
+      <Description>{place.description}</Description>
 
-      {(canShowMap || website) && (
+      {(canShowMap || website || children) && (
         <>
           <Divider />
           <CardActions>
             {canShowMap && (
-              <Button size="sm" fullWidth data-tour="place-map" onClick={onShowMap}>
+              <Button size="sm" fullWidth onClick={onShowMap}>
                 На карте
               </Button>
             )}
             {website && (
-              <Button href={website} target="_blank" rel="noopener noreferrer" variant="warm" size="sm" fullWidth data-tour="place-website">
+              <Button href={website} target="_blank" rel="noopener noreferrer" variant="warm" size="sm" fullWidth>
                 Сайт
               </Button>
             )}
+            {children}
           </CardActions>
         </>
       )}
-      {children}
     </Card>
   );
 };

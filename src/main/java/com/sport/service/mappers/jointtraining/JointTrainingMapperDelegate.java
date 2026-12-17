@@ -6,12 +6,9 @@ import com.sport.service.entities.enums.common.District;
 import com.sport.service.entities.enums.common.SportType;
 import com.sport.service.mappers.string.DistrictStringMapper;
 import com.sport.service.mappers.string.SportTypeStringMapper;
-import com.sport.service.services.SubscriberService;
 import com.sport.service.web.models.joint_training.CreateJointTrainingRequest;
 import com.sport.service.web.models.joint_training.JointTrainingResponse;
 import com.sport.service.web.models.joint_training.ListJointTrainingResponse;
-import lombok.NoArgsConstructor;
-import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -19,25 +16,18 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-@NoArgsConstructor
 public abstract class JointTrainingMapperDelegate implements JointTrainingMapper {
-    private SubscriberService subscriberService;
-
-    @Autowired
-    public JointTrainingMapperDelegate(SubscriberService subscriberService) {
-        this.subscriberService = subscriberService;
-    }
-
     @Override
-    public ListJointTrainingResponse jointTrainingListToListJointTrainingResponse(List<JointTraining> jointTrainings) {
+    public ListJointTrainingResponse jointTrainingListToListJointTrainingResponse(List<JointTraining> jointTrainings, Subscriber viewer) {
         List<JointTrainingResponse> jointTrainingResponses = new ArrayList<>();
 
         for (JointTraining jointTraining : jointTrainings) {
             String sportTypeString = SportTypeStringMapper
                     .listSportTypeEnumToListSportTypeString(List.of(jointTraining.getSportType())).getFirst();
             String districtString = DistrictStringMapper.districtEnumToDistrictString(jointTraining.getDistrict());
-            String username = jointTraining.getSubscriber().getUsername();
-            String linkToChatWithCreator = "https://t.me/" + username;
+            Subscriber author = jointTraining.getSubscriber();
+            String username = author == null ? null : author.getUsername();
+            String linkToChatWithCreator = username == null || username.isBlank() ? null : "https://t.me/" + username;
 
             jointTrainingResponses.add(new JointTrainingResponse(
                     jointTraining.getId(),
@@ -51,7 +41,8 @@ public abstract class JointTrainingMapperDelegate implements JointTrainingMapper
                     jointTraining.getAddress(),
                     jointTraining.getCreatorName(),
                     jointTraining.getPhoneNumber(),
-                    linkToChatWithCreator));
+                    linkToChatWithCreator,
+                    jointTraining.canBeManagedBy(viewer)));
         }
         return new ListJointTrainingResponse(jointTrainingResponses);
     }

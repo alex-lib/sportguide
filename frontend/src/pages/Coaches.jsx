@@ -1,29 +1,21 @@
+import { Advice } from '../components/Assistant';
+import { SettingsButton } from '../ui/Page';
+import CatalogMore from '../components/CatalogMore';
+import { useCatalog, useMyCoach } from '../components/useCatalog';
+import CoachReview from '../components/CoachReview';
 import { useNavigate } from 'react-router-dom';
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useState, useRef } from 'react';
 import CoachMiniCard from '../components/CoachMiniCard.jsx';
 import './Coaches.css';
-import { apiService } from '../services/api.js';
 import { useCatalogPermissions } from '../components/CatalogAdmin.jsx';
 import FilterPanel from '../components/FilterPanel.jsx';
 import { SPORT_TYPES, SEX_OPTIONS } from '../constants/filters.js';
-import {
-  Page,
-  PageHeader,
-  Fab,
-  Button,
-  EmptyState,
-  ErrorBanner,
-  SkeletonList,
-} from '../ui';
+import { Page, PageHeader, Fab, Button, EmptyState, ErrorBanner, SkeletonList } from '../ui';
 import { rangeError } from '../utils/filterRanges.js';
-import { pluralRu } from '../utils/plural.js';
 
 const Coaches = () => {
   const navigate = useNavigate();
   const canManage = useCatalogPermissions('coaches');
-  const [coaches, setCoaches] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [filter, setFilter] = useState({
     sportTypes: [],
     age: {},
@@ -32,49 +24,28 @@ const Coaches = () => {
   });
   const [searchText, setSearchText] = useState('');
 
-  const latestRequest = useRef(0);
+  const openFilters = useRef(null);
 
-  const loadCoaches = useCallback(async () => {
-    const requestId = ++latestRequest.current;
-    if (rangeError(filter.age, 18, 100) || rangeError(filter.yearsOfExperience, 0, 80)) {
-      setCoaches([]);
-      setLoading(false);
-      setError('Проверьте диапазоны возраста и опыта в фильтрах.');
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    try {
-      const filterParams = {};
-      if (searchText) filterParams.search = searchText;
-      if (filter.sportTypes && filter.sportTypes.length > 0) filterParams.sportTypes = filter.sportTypes;
-      if (filter.age.from != null) filterParams.ageFrom = filter.age.from;
-      if (filter.age.to != null) filterParams.ageTo = filter.age.to;
-      if (filter.sex) filterParams.sex = filter.sex;
-      if (filter.yearsOfExperience.from != null) filterParams.experienceFrom = filter.yearsOfExperience.from;
-      if (filter.yearsOfExperience.to != null) filterParams.experienceTo = filter.yearsOfExperience.to;
+  const invalid = rangeError(filter.age, 18, 100) || rangeError(filter.yearsOfExperience, 0, 80);
+  const mine = useMyCoach();
+  const filterParams = {};
+  if (searchText) filterParams.search = searchText;
+  if (filter.sportTypes && filter.sportTypes.length > 0) filterParams.sportTypes = filter.sportTypes;
+  if (filter.age.from != null) filterParams.ageFrom = filter.age.from;
+  if (filter.age.to != null) filterParams.ageTo = filter.age.to;
+  if (filter.sex) filterParams.sex = filter.sex;
+  if (filter.yearsOfExperience.from != null) filterParams.experienceFrom = filter.yearsOfExperience.from;
+  if (filter.yearsOfExperience.to != null) filterParams.experienceTo = filter.yearsOfExperience.to;
 
-      const response = await apiService.getCoaches(filterParams);
-      if (requestId !== latestRequest.current) return;
-      setCoaches(response?.list || []);
-    } catch (error) {
-      if (requestId !== latestRequest.current) return;
-      console.error('Failed to load coaches:', error);
-      setError(error.message || 'Не удалось загрузить тренеров');
-    } finally {
-      if (requestId === latestRequest.current) setLoading(false);
-    }
-  }, [filter, searchText]);
-
-  useEffect(() => {
-    loadCoaches();
-  }, [loadCoaches]);
+  const feed = useCatalog('getCoaches', filterParams, !invalid);
+  const { list: coaches, initial: loading, error, reload: loadCoaches } = feed;
 
   const handleFilterChange = (key, value) => {
     setFilter((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleResetFilters = () => {
+    setSearchText('');
     setFilter({ sportTypes: [], age: {}, sex: null, yearsOfExperience: {} });
   };
 
@@ -86,30 +57,33 @@ const Coaches = () => {
   ];
 
   const noExperience = filter.yearsOfExperience.from == null && filter.yearsOfExperience.to == null;
-  const setQuick = (sportTypes = [], yearsOfExperience = {}) => setFilter(prev => ({ ...prev, sportTypes, yearsOfExperience }));
+  const setQuick = (sportTypes = [], yearsOfExperience = {}) =>
+    setFilter((prev) => ({ ...prev, sportTypes, yearsOfExperience }));
   const quickFilters = [
     { label: 'Все', active: !filter.sportTypes.length && noExperience, onClick: () => setQuick() },
-    { label: 'Фитнес', active: filter.sportTypes.length === 1 && filter.sportTypes[0] === 'FITNESS' && noExperience,
-      onClick: () => setQuick(['FITNESS']) },
-    { label: 'Опыт от 5 лет', active: !filter.sportTypes.length && filter.yearsOfExperience.from === 5 && filter.yearsOfExperience.to == null,
-      onClick: () => setQuick([], { from: 5 }) },
+    {
+      label: 'Фитнес',
+      active: filter.sportTypes.length === 1 && filter.sportTypes[0] === 'FITNESS' && noExperience,
+      onClick: () => setQuick(['FITNESS']),
+    },
+    {
+      label: 'Опыт от 5 лет',
+      active: !filter.sportTypes.length && filter.yearsOfExperience.from === 5 && filter.yearsOfExperience.to == null,
+      onClick: () => setQuick([], { from: 5 }),
+    },
   ];
 
-  const eyebrow =
-    !loading && coaches.length > 0
-      ? `${coaches.length} ${pluralRu(coaches.length, ['тренер', 'тренера', 'тренеров'])}`
-      : undefined;
-
+  const create = () => navigate('/coaches/submit');
+  const offer = !canManage && !mine?.coachId && !mine?.pending;
+  const filtered =
+    searchText || filter.sex || filter.sportTypes.length || Object.keys(filter.age).length || !noExperience;
   return (
     <>
-      <PageHeader
-        eyebrow={eyebrow}
-        title="Тренеры"
-        // action={<IconButton icon="arrow-up-down" label="Сортировка" />}
-      />
+      <PageHeader title="Тренеры" action={<SettingsButton />} />
       <Page>
-        {canManage && <Button to="/coaches/new" fullWidth className="catalog-create">Добавить тренера</Button>}
+        {canManage && <CoachReview onChange={loadCoaches} />}
         <FilterPanel
+          openRef={openFilters}
           filters={filterConfig}
           onFilterChange={handleFilterChange}
           onReset={handleResetFilters}
@@ -119,31 +93,54 @@ const Coaches = () => {
           onSearch={(e) => setSearchText(e.target.value)}
         />
 
-        {error && <ErrorBanner>{error}</ErrorBanner>}
+        {invalid && <ErrorBanner>Проверьте диапазоны возраста и опыта в фильтрах.</ErrorBanner>}
+        {!invalid &&
+          !loading &&
+          !error &&
+          mine &&
+          (mine.pending && !mine.coachId && !canManage ? (
+            <p role="status" className="pending-label">
+              Анкета на рассмотрении
+            </p>
+          ) : (
+            coaches.length > 0 && (
+              <Advice
+                ids={offer ? ['filters', 'createcoaches'] : 'filters'}
+                actions={{ filters: () => openFilters.current(), createcoaches: create }}
+              />
+            )
+          ))}
 
-        {loading ? (
+        {invalid ? null : loading ? (
           <SkeletonList />
         ) : !error && coaches.length === 0 ? (
-          <EmptyState
-            icon="graduation-cap"
-            title="Тренеров не найдено"
-            message="По выбранным фильтрам никого нет."
-            data-tour="coaches-empty"
-            action={
-              <Button variant="ghost" onClick={handleResetFilters} data-tour="coaches-reset-filters">
-                Сбросить фильтры
-              </Button>
+          <Advice
+            ids={filtered ? 'reset' : mine && offer ? 'createcoaches' : null}
+            repeat={Boolean(filtered)}
+            actions={{ reset: () => openFilters.current(), createcoaches: create }}
+            fallback={
+              <EmptyState
+                icon="graduation-cap"
+                title="Тренеров не найдено"
+                message="По выбранным фильтрам никого нет."
+                action={
+                  <Button variant="ghost" onClick={handleResetFilters}>
+                    Сбросить фильтры
+                  </Button>
+                }
+              />
             }
           />
         ) : (
-          <div className="catalog-grid" data-tour="coaches-list">
+          <div className="catalog-grid">
             {coaches.map((coach) => (
-              <CoachMiniCard key={coach.id} coach={coach} canManage={canManage} onDeleted={loadCoaches} />
+              <CoachMiniCard key={coach.id} mine={mine} coach={coach} canManage={canManage} onDeleted={loadCoaches} />
             ))}
           </div>
         )}
+        <CatalogMore feed={feed} />
       </Page>
-      <Fab label="Создать анкету тренера" onClick={() => navigate('/coaches/submit')} />
+      {(canManage || (mine && offer)) && <Fab label="Создать анкету тренера" onClick={create} />}
     </>
   );
 };

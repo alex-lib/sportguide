@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { HashRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import WebApp from '@twa-dev/sdk';
 import { useTheme } from './context/ThemeContext';
-import { TourProvider, TourPage } from './context/TourContext';
+import { AssistantProvider } from './components/Assistant';
+import { apiService } from './services/api';
 import { authService } from './services/auth.js';
 import Layout from './components/Layout.jsx';
 import Home from './pages/Home.jsx';
@@ -16,6 +17,8 @@ import Coaches from './pages/Coaches.jsx';
 import CoachProfile from './pages/CoachProfile.jsx';
 import Settings from './pages/Settings.jsx';
 import { Page, EmptyState, Button, Loading } from './ui';
+
+import './interface.css';
 
 const THEME_COLORS = {
   light: { header: '#edf2ef', background: '#edf2ef' },
@@ -85,6 +88,15 @@ const TelegramBackButtonHandler = () => {
 
   return null;
 };
+
+function CoachEditor() {
+  const [admin, setAdmin] = useState(null);
+  useEffect(() => {
+    apiService.getCatalogPermissions('coaches').then(p => setAdmin(p.canManage === true)).catch(() => setAdmin(false));
+  }, []);
+  if (admin == null) return <Loading />;
+  return admin ? <CatalogEditor catalog="coaches" /> : <CatalogSubmission catalog="coaches" editing />;
+}
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -164,8 +176,7 @@ function App() {
     <Router>
       <TelegramChromSync />
       <TelegramBackButtonHandler />
-      <TourProvider>
-        <TourPage />
+      <AssistantProvider>
         <Layout>
           <Routes>
             <Route path="/settings" element={<Settings />} />
@@ -173,20 +184,20 @@ function App() {
             <Route path="/events/submit" element={<CatalogSubmission key="submit-events" catalog="events" />} />
             <Route path="/events" element={<Events />} />
             <Route path="/events/:id/edit" element={<EventEditor />} />
-            <Route path="/places/new" element={<CatalogEditor key="places-new" catalog="places" />} />
+            <Route path="/places/new" element={<Navigate to="/places/submit" replace />} />
             <Route path="/places/:id/edit" element={<CatalogEditor key="places-edit" catalog="places" />} />
             <Route path="/places/submit" element={<CatalogSubmission key="submit-places" catalog="places" />} />
             <Route path="/places" element={<Places />} />
             <Route path="/joint-trainings" element={<JointTrainings />} />
-            <Route path="/coaches/new" element={<CatalogEditor key="coaches-new" catalog="coaches" />} />
-            <Route path="/coaches/:id/edit" element={<CatalogEditor key="coaches-edit" catalog="coaches" />} />
+            <Route path="/coaches/new" element={<Navigate to="/coaches/submit" replace />} />
+            <Route path="/coaches/:id/edit" element={<CoachEditor key="coaches-edit" />} />
             <Route path="/coaches/submit" element={<CatalogSubmission key="submit-coaches" catalog="coaches" />} />
             <Route path="/coaches" element={<Coaches />} />
             <Route path="/coaches/:id" element={<CoachProfile />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Layout>
-      </TourProvider>
+      </AssistantProvider>
     </Router>
   );
 }

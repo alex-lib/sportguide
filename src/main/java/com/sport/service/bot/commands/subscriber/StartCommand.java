@@ -22,6 +22,7 @@ public class StartCommand implements IBotCommand {
     private final SubscriberService subscriberService;
 
     private final TelegramMessageSender sender;
+    private final CreateTrainingProgramCommand training;
 
     @Override
     public String getCommandIdentifier() {
@@ -43,12 +44,17 @@ public class StartCommand implements IBotCommand {
         answer.setChatId(chatId);
 
         try {
-            if (subscriberService.checkIfAdmin(userId)) {
+            boolean admin = subscriberService.checkIfAdmin(userId);
+            if (!admin) subscriberService.saveSubscriber(user);
+            if (message.isUserMessage() && MenuConstants.START_TRAINING.equals(message.getText())) {
+                training.processMessage(absSender, message, new String[0]);
+                return;
+            }
+            if (admin) {
                 answer.setText(MenuConstants.ADMIN_MENU);
                 AdminMenu adminMenu = new AdminMenu(answer);
                 adminMenu.getAdminMenu();
             } else {
-                subscriberService.saveSubscriber(user);
                 answer.setText(MenuConstants.SUBSCRIBER_MENU);
                 SubscriberMenu subscriberMenu = new SubscriberMenu(answer);
                 subscriberMenu.getSubscriberMenu();

@@ -1,7 +1,7 @@
 package com.sport.service.services;
 
 import com.sport.service.entities.TourRecord;
-import com.sport.service.repositories.TooltipRepository;
+import java.util.List;
 import com.sport.service.repositories.TourRecordRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -13,18 +13,23 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class TourRecordService {
     private final TourRecordRepository tourRecordRepository;
-    private final TooltipRepository tooltipRepository;
+    private static final String ASSISTANT = "/assistant/";
+    private static final String DISABLED = ASSISTANT + "disabled";
 
     @Transactional(readOnly = true)
-    public int shownRevision(Long subscriberId, String route) {
-        return tourRecordRepository.findBySubscriberIdAndRoute(subscriberId, route)
-                .map(TourRecord::getShownRevision)
-                .orElse(0);
+    public List<String> assistantState(Long subscriberId) {
+        return tourRecordRepository.assistantRoutes(subscriberId).stream().map(s -> s.substring(ASSISTANT.length())).toList();
     }
 
     @Transactional
-    public void recordTourShown(Long subscriberId, String route) {
-        int latest = tooltipRepository.latestRevision(route);
-        if (latest > 0) tourRecordRepository.recordShown(subscriberId, route, latest);
+    public void updateAssistant(Long subscriberId, String action) {
+        switch (action) {
+            case "reset" -> tourRecordRepository.deleteBySubscriberIdAndRouteStartingWith(subscriberId, ASSISTANT);
+            case "enabled" -> tourRecordRepository.deleteBySubscriberIdAndRoute(subscriberId, DISABLED);
+            case "disabled", "welcome", "ai", "pack", "prefs", "createevents", "near", "map", "markers",
+                 "createtraining", "filters", "chat", "createcoaches", "edit", "settings" ->
+                    tourRecordRepository.recordShown(subscriberId, ASSISTANT + action, 1);
+            default -> throw new IllegalArgumentException("Неизвестная подсказка.");
+        }
     }
 }

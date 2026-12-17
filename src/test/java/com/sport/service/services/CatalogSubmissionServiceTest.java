@@ -18,6 +18,7 @@ import com.sport.service.bot.TelegramMessageSender;
 import com.sport.service.configurations.LocationProperties;
 import com.sport.service.entities.CatalogSubmission;
 import com.sport.service.entities.Place;
+import com.sport.service.entities.Coach;
 import com.sport.service.entities.Subscriber;
 import com.sport.service.entities.enums.coach.Sex;
 import com.sport.service.entities.enums.common.District;
@@ -54,6 +55,7 @@ class CatalogSubmissionServiceTest {
     private final CatalogSubmissionRepository queue = mock(CatalogSubmissionRepository.class);
     private final SubscriberRepository users = mock(SubscriberRepository.class);
     private final PlaceRepository places = mock(PlaceRepository.class);
+    private final CoachRepository profiles = mock(CoachRepository.class);
     private final CoachService coaches = mock(CoachService.class);
     private final PlaceService catalog = mock(PlaceService.class);
     private final EventService calendar = mock(EventService.class);
@@ -73,7 +75,7 @@ class CatalogSubmissionServiceTest {
         var engine = new SpringTemplateEngine();
         engine.setTemplateResolver(resolver);
         var location = new LocationProperties("Europe/Moscow", 51, 39);
-        service = new CatalogSubmissionService(queue, users, places, mock(CoachRepository.class), coaches,
+        service = new CatalogSubmissionService(queue, users, places, profiles, coaches,
                 catalog, calendar, sender, new NotificationCreatorService(engine, location), events,
                 new ObjectMapper().findAndRegisterModules(), Clock.fixed(Instant.parse("2026-01-01T22:00:00Z"), ZoneOffset.UTC), location);
         ReflectionTestUtils.setField(service, "moderator", 20L);
@@ -186,5 +188,34 @@ class CatalogSubmissionServiceTest {
         verify(queue).delete(pending);
         verify(events).publishEvent(argThat((CatalogSubmissionService.Decision d) ->
                 d.author().equals(10L) && d.text().contains("Укажите &lt;адрес&gt;") && !d.text().contains("одобрена")));
+    }
+
+    @Test
+    void editNeedsOwnershipAndApprovalAndKeepsExistingPhoto() {
+        var gym = Place.builder().id(5L).name("Клуб").address("Мира 1").build();
+        var coach = Coach.builder().id(7L).version(2L).subscriber(user).photoUrl("coaches/7/photo.jpg").build();
+        var form = form("@trainer", 28, "+79991234567");
+        when(profiles.findBySubscriberId(10L)).thenReturn(Optional.of(coach));
+        when(places.findAllById(List.of(5L))).thenReturn(List.of(gym));
+        when(coaches.getPhoto(coach.getPhotoUrl())).thenReturn(photo);
+        assertThrows(AccessDeniedException.class, () -> service.submitChanges(10L, 8L, 2L, form, photo));
+        assertThrows(IllegalArgumentException.class, () -> service.submitChanges(10L, 7L, 1L, form, photo));
+        service.submitChanges(10L, 7L, 2L, form, null);
+        verify(sender).sendCatalogReview(eq(20L), eq(1L), contains("Изменения анкеты"), eq(photo));
+        verify(coaches, org.mockito.Mockito.never()).applyChanges(any(), any(), any(), any());
+        assertTrue(service.decide(20L, 1L, null));
+        verify(coaches).applyChanges(coach, form, List.of(gym), null);
+    }
+
+    @Test
+    void staleEditCannotOverwriteAdminChangesAndRejectionLeavesProfileAlone() {
+        var coach = Coach.builder().id(7L).version(2L).subscriber(user).build();
+        when(profiles.findBySubscriberId(10L)).thenReturn(Optional.of(coach));
+        when(places.findAllById(List.of(5L))).thenReturn(List.of(Place.builder().id(5L).build()));
+        service.submitChanges(10L, 7L, 2L, form("@trainer", 28, "+79991234567"), photo);
+        coach.setVersion(3L);
+        assertThrows(IllegalArgumentException.class, () -> service.decide(20L, 1L, null));
+        assertTrue(service.decide(20L, 1L, "Обновите данные"));
+        verifyNoInteractions(coaches);
     }
 }

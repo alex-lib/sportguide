@@ -1,3 +1,4 @@
+import { Advice, AssistantSettings } from '../components/Assistant';
 import { useEffect, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { apiService } from '../services/api';
@@ -68,33 +69,19 @@ export default function Settings() {
 
   return (
     <>
-      <PageHeader eyebrow="Под себя" title="Настройки" />
+      <PageHeader title="Настройки" />
       <Page className="settings-page">
         <section aria-labelledby="appearance-heading">
           <h2 className="settings-section-title" id="appearance-heading">Оформление</h2>
-          <p className="settings-intro">Системная тема следует оформлению Telegram или устройства, в том числе его автоматическому расписанию.</p>
-          <div className="settings-card" role="group" aria-label="Тема оформления">
-            {[
-              { value: 'system', title: 'Системная', description: 'Меняется автоматически вместе с Telegram или устройством', icon: 'settings' },
-              { value: 'light', title: 'Светлая', description: 'Всегда светлое оформление', icon: 'sun' },
-              { value: 'dark', title: 'Тёмная', description: 'Всегда тёмное оформление', icon: 'moon' },
-            ].map(option => (
-              <label className="settings-row settings-theme-option" key={option.value}>
-                <span className="settings-icon"><Icon name={option.icon} size={20} /></span>
-                <span className="settings-copy">
-                  <span className="settings-title">{option.title}</span>
-                  <span className="settings-description">{option.description}</span>
-                </span>
-                <input type="radio" name="theme" value={option.value} checked={mode === option.value}
-                  aria-label={option.title} onChange={() => setMode(option.value)} />
-              </label>
-            ))}
+          <div className="mode-choice" role="group" aria-label="Тема оформления">
+            {Object.entries({system:'Системная',light:'Светлая',dark:'Тёмная'}).map(([v,t]) =>
+              <button type="button" aria-pressed={mode === v} key={v} onClick={() => setMode(v)}>{t}</button>)}
           </div>
+          <Advice ids="settings" />
         </section>
 
         <section aria-labelledby="notifications-heading" aria-busy={loading || saving}>
           <h2 className="settings-section-title" id="notifications-heading">Уведомления в Telegram</h2>
-          <p className="settings-intro">Выберите, о чём вам рассказывать.</p>
           {loading ? <p className="settings-note" role="status">Загружаем настройки…</p> : preferences && (
             <div className="settings-card">
               {NOTIFICATIONS.map(item => <ToggleRow key={item.key} {...item}
@@ -107,6 +94,7 @@ export default function Settings() {
           </div>}
           <p className="settings-save-status" role="status" aria-live="polite">{status}</p>
         </section>
+        <AssistantSettings />
       </Page>
     </>
   );

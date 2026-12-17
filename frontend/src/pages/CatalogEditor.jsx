@@ -1,3 +1,5 @@
+import PhotoField from '../components/PhotoField';
+import preparePhoto from '../utils/preparePhoto';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { apiService } from '../services/api.js';
@@ -19,6 +21,7 @@ const CatalogEditor = ({ catalog }) => {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [reload, setReload] = useState(0);
+  const [preparing, setPreparing] = useState(false);
   const [photo, setPhoto] = useState(null);
   const [removePhoto, setRemovePhoto] = useState(false);
   const [preview, setPreview] = useState('');
@@ -152,11 +155,21 @@ const CatalogEditor = ({ catalog }) => {
                 {id && <p className="catalog-hint">При изменении срока он отсчитывается от сегодняшнего дня.</p>}
                 <label className="catalog-check"><input type="checkbox" checked={form.showInWeb} onChange={(event) => setForm((current) => ({ ...current, showInWeb: event.target.checked }))} />Показывать анкету в приложении</label>
               </>}
-              <Field label="Фото"><Input aria-label="Фото" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { setPhoto(event.target.files?.[0] || null); setRemovePhoto(false); }} /></Field>
-              {preview && <img className="catalog-photo-preview" src={preview} alt="Фото записи" />}
+              <Field label="Фото">
+                <PhotoField preview={preview} preparing={preparing} choose={async event => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  setPreparing(true);
+                  try {
+                    const blob = await preparePhoto(file);
+                    setPhoto(new File([blob], 'photo.jpg', {type:'image/jpeg'}));
+                    setRemovePhoto(false);
+                  } catch { setPhotoError('Не удалось подготовить фото. Выберите другое изображение.'); }
+                  finally { setPreparing(false); }
+                }} reset={() => { setRemovePhoto(true); setPhoto(null); }} />
+              </Field>
               {photoError && <p className="catalog-hint">{photoError}</p>}
-              {form.photoUrl && <label className="catalog-check"><input type="checkbox" checked={removePhoto} onChange={(event) => { setRemovePhoto(event.target.checked); setPhoto(null); }} />Удалить текущее фото</label>}
-              <Button type="submit" fullWidth disabled={saving || (!isPlace && form.sportTypes.length === 0)}>{saving ? 'Сохраняем…' : 'Сохранить'}</Button>
+              <Button type="submit" fullWidth disabled={saving || preparing || removePhoto || (!isPlace && form.sportTypes.length === 0)}>{saving ? 'Сохраняем…' : 'Сохранить'}</Button>
             </fieldset>
           </form>
         )}

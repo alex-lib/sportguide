@@ -10,6 +10,8 @@ import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.ByteArrayInputStream;
@@ -35,6 +37,7 @@ public class MinioService {
                                     inputStream, file.getSize(), -1)
                             .contentType(file.getContentType())
                             .build());
+            cleanupOnRollback(objectName);
             return objectName;
         } catch (Exception e) {
             log.error("Failed to upload file to MinIO: {}", e.getMessage());
@@ -69,6 +72,7 @@ public class MinioService {
                                     inputStream, data.length, -1)
                             .contentType(contentType)
                             .build());
+            cleanupOnRollback(objectName);
             return objectName;
         } catch (Exception e) {
             log.error("Failed to upload file to MinIO: {}", e.getMessage());
@@ -84,7 +88,32 @@ public class MinioService {
                 objectName);
     }
 
+    // New objects have unique keys. Keep the previous photo readable until the database commit succeeds.
+    private void cleanupOnRollback(String key) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) return;
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                if (status == STATUS_ROLLED_BACK) remove(key);
+            }
+        });
+    }
+
     public void deleteFile(String objectName) {
+        if (objectName == null || objectName.isBlank()) return;
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            remove(objectName);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                remove(objectName);
+            }
+        });
+    }
+
+    private void remove(String objectName) {
         try {
             minioClient.removeObject(
                     RemoveObjectArgs.builder()

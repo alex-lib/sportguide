@@ -283,7 +283,7 @@ public class NotificationCreatorService {
         Context context = new Context();
         context.setVariable("id", pending.getId());
         context.setVariable("kind", switch (pending.getKind()) {
-            case COACH -> "Анкета тренера";
+            case COACH -> pending.getCoachId() == null ? "Анкета тренера" : "Изменения анкеты тренера №" + pending.getCoachId();
             case PLACE -> "Спортивное место";
             case EVENT -> "Событие";
         });

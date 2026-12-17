@@ -1,74 +1,58 @@
+import { Advice } from '../components/Assistant';
+import { SettingsButton } from '../ui/Page';
+import CatalogMore from '../components/CatalogMore';
+import { useCatalog, useFocusItem } from '../components/useCatalog';
 import { useNavigate } from 'react-router-dom';
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { apiService } from '../services/api.js';
 import FilterPanel from '../components/FilterPanel.jsx';
 import EventCard from '../components/EventCard.jsx';
 import './Events.css';
 import { DISTRICTS } from '../constants/filters.js';
 import { toLocalISODate } from '../utils/date.js';
-import {
-  Page,
-  PageHeader,
-  Fab,
-  Button,
-  EmptyState,
-  ErrorBanner,
-  SkeletonList,
-} from '../ui';
+import { Page, PageHeader, Fab, Button, EmptyState, SkeletonList } from '../ui';
 
 const Events = () => {
   const navigate = useNavigate();
-  const [events, setEvents] = useState([]);
   const [canEdit, setCanEdit] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
   const [filter, setFilter] = useState({
     district: null,
     date: null,
   });
   const [searchText, setSearchText] = useState('');
 
-  const latestRequest = useRef(0);
+  const openFilters = useRef(null);
 
   useEffect(() => {
     let active = true;
-    apiService.getEventPermissions()
-      .then((permissions) => { if (active) setCanEdit(permissions.canEdit === true); })
-      .catch(() => { if (active) setCanEdit(false); });
-    return () => { active = false; };
+    apiService
+      .getEventPermissions()
+      .then((permissions) => {
+        if (active) setCanEdit(permissions.canEdit === true);
+      })
+      .catch(() => {
+        if (active) setCanEdit(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const loadEvents = useCallback(async () => {
-    const requestId = ++latestRequest.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const filterParams = {};
-      if (searchText) filterParams.search = searchText;
-      if (filter.district) filterParams.district = filter.district;
-      if (filter.date) filterParams.date = filter.date;
+  const filterParams = {};
+  if (searchText) filterParams.search = searchText;
+  if (filter.district) filterParams.district = filter.district;
+  if (filter.date) filterParams.date = filter.date;
 
-      const response = await apiService.getEvents(filterParams);
-      if (requestId !== latestRequest.current) return;
-      setEvents(response?.list || []);
-    } catch (error) {
-      if (requestId !== latestRequest.current) return;
-      console.error('Failed to load events:', error);
-      setError(error.message || 'Не удалось загрузить события');
-    } finally {
-      if (requestId === latestRequest.current) setLoading(false);
-    }
-  }, [filter, searchText]);
-
-  useEffect(() => {
-    loadEvents();
-  }, [loadEvents]);
+  const feed = useCatalog('getEvents', filterParams);
+  const { list: events, initial: loading, error, reload: loadEvents } = feed;
+  useFocusItem('event', events);
 
   const handleFilterChange = (key, value) => {
     setFilter((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleResetFilters = () => {
+    setSearchText('');
     setFilter({ district: null, date: null });
   };
 
@@ -84,12 +68,10 @@ const Events = () => {
 
   return (
     <>
-      <PageHeader
-        title="События"
-        // action={<IconButton icon="arrow-up-down" label="Сортировка" />}
-      />
+      <PageHeader title="События" action={<SettingsButton />} />
       <Page>
         <FilterPanel
+          openRef={openFilters}
           filters={filterConfig}
           onFilterChange={handleFilterChange}
           onReset={handleResetFilters}
@@ -98,29 +80,53 @@ const Events = () => {
           onSearch={(e) => setSearchText(e.target.value)}
         />
 
-        {error && <ErrorBanner>{error}</ErrorBanner>}
+        {!loading && !error && events.length > 0 && (
+          <Advice
+            ids={canEdit ? 'prefs' : ['prefs', 'createevents']}
+            actions={{
+              prefs: () => navigate('/settings'),
+              createevents: () => navigate('/events/submit'),
+            }}
+          />
+        )}
 
         {loading ? (
           <SkeletonList />
         ) : !error && events.length === 0 ? (
-          <EmptyState
-            icon="calendar"
-            title="Пока ничего нет"
-            message="По выбранным фильтрам событий не нашлось."
-            data-tour="events-empty"
-            action={
-              <Button variant="ghost" onClick={handleResetFilters} data-tour="events-reset-filters">
-                Сбросить фильтры
-              </Button>
+          <Advice
+            ids={
+              filter.date === dateOptions[0].value
+                ? 'tomorrow'
+                : searchText || filter.district || filter.date
+                  ? 'reset'
+                  : null
+            }
+            repeat
+            actions={{
+              tomorrow: () => handleFilterChange('date', dateOptions[1].value),
+              reset: () => openFilters.current(),
+            }}
+            fallback={
+              <EmptyState
+                icon="calendar"
+                title="Пока ничего нет"
+                message="По выбранным фильтрам событий не нашлось."
+                action={
+                  <Button variant="ghost" onClick={handleResetFilters}>
+                    Сбросить фильтры
+                  </Button>
+                }
+              />
             }
           />
         ) : (
-          <div className="catalog-grid" data-tour="events-list">
+          <div className="catalog-grid">
             {events.map((event, index) => (
-              <EventCard key={event.id || index} event={event} canEdit={canEdit} />
+              <EventCard key={event.id || index} event={event} canEdit={canEdit} onDeleted={loadEvents} />
             ))}
           </div>
         )}
+        <CatalogMore feed={feed} />
       </Page>
       <Fab label="Предложить событие" onClick={() => navigate('/events/submit')} />
     </>

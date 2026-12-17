@@ -109,6 +109,7 @@ class ApiService {
 
   // Administration of places and coaches.
   catalogUrl(catalog) {
+    if (catalog === 'events') return API_ENDPOINTS.EVENTS;
     return catalog === 'places' ? API_ENDPOINTS.PLACES : API_ENDPOINTS.COACHES;
   }
 
@@ -124,13 +125,25 @@ class ApiService {
     return (await this.api.get(`${API_ENDPOINTS.COACHES}/${encodeURIComponent(id)}/profile`)).data;
   }
 
-  async submitCatalog(catalog, data, photo) {
-    const url = '/api/submissions/' + catalog;
+  async submitCatalog(catalog, data, photo, { admin, id, version } = {}) {
+    let url = '/api/submissions/' + catalog;
+    const params = {};
+    if (id) {
+      url += '/' + id;
+      params.version = version;
+    } else if (admin) {
+      url = catalog === 'events' ? API_ENDPOINTS.EVENTS : url + '/publish';
+      if (catalog === 'coaches') {
+        const { monthsForSubscriptionToBeCoach, ...form } = data;
+        params.months = monthsForSubscriptionToBeCoach;
+        data = form;
+      }
+    }
     if (catalog === 'events') return this.api.post(url, data);
     const body = new FormData();
     body.append('data', new Blob([JSON.stringify(data)], { type: 'application/json' }));
-    body.append('photo', photo, 'photo.jpg');
-    return this.api.post(url, body, { headers: { 'Content-Type': undefined } });
+    if (photo) body.append('photo', photo, 'photo.jpg');
+    return this.api.post(url, body, { params, headers: { 'Content-Type': undefined } });
   }
 
   async saveCatalogItem(catalog, id, data, photo) {
@@ -190,11 +203,11 @@ class ApiService {
   }
 
   async createJointTraining(data) {
-    await this.api.post(API_ENDPOINTS.JOINT_TRAININGS, data);
+    return (await this.api.post(API_ENDPOINTS.JOINT_TRAININGS, data)).data;
   }
 
   async updateJointTraining(id, data) {
-    await this.api.put(`${API_ENDPOINTS.JOINT_TRAININGS}/${id}`, data);
+    return (await this.api.put(`${API_ENDPOINTS.JOINT_TRAININGS}/${id}`, data)).data;
   }
 
   async deleteJointTraining(id) {
@@ -209,24 +222,35 @@ class ApiService {
     return response.data;
   }
 
-  // Tours — URL без двойного слеша
-  async getTourSteps(route) {
-    const path = route ? `${route}/steps` : 'steps';
-    const response = await this.api.get(`${API_ENDPOINTS.TOURS}/${path}`);
-    return response.data;
+  async getMyCoach() {
+    return (await this.api.get('/api/submissions/coaches/mine')).data;
   }
 
-  async isTourShown(route) {
-    const path = route ? `${route}/shown` : 'shown';
-    const response = await this.api.get(`${API_ENDPOINTS.TOURS}/${path}`);
-    return response.data;
+  async getMyCoachForm(id) {
+    return (await this.api.get('/api/submissions/coaches/' + id + '/edit')).data;
   }
 
-  async syncTourShown(route) {
-    await this.api.post(`${API_ENDPOINTS.TOURS}/record`, null, {
-      params: { route },
-    });
+  async coachReviews() {
+    return (await this.api.get('/api/submissions/coaches/reviews')).data;
   }
+
+  async reviewPhoto(id) {
+    return (await this.api.get('/api/submissions/coaches/reviews/' + id + '/photo', { responseType: 'blob' })).data;
+  }
+
+  decideCoach(id, approve, reason) {
+    return this.api.post('/api/submissions/coaches/reviews/' + id, { approve, reason });
+  }
+
+  async assistant() {
+    return (await this.api.get(API_ENDPOINTS.ASSISTANT)).data;
+  }
+
+  updateAssistant(action) {
+    return this.api.post(API_ENDPOINTS.ASSISTANT, null, { params: { action } });
+  }
+
+
 }
 
 export const apiService = new ApiService();

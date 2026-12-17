@@ -24,11 +24,11 @@ public interface PlaceRepository extends JpaRepository<Place, Long> {
     String FILTER_QUERY =
             """
             SELECT p FROM Place p
-            WHERE (:district IS NULL OR p.district = :district)
-              AND (:subDistrict IS NULL OR p.subDistrict = :subDistrict)
+            WHERE (CAST(:district AS String) IS NULL OR p.district = :district)
+              AND (CAST(:subDistrict AS String) IS NULL OR p.subDistrict = :subDistrict)
               AND (:outdoor IS NULL OR p.outdoor = :outdoor)
-              AND (:placeType IS NULL OR p.placeType = :placeType)
-              AND (:search IS NULL
+              AND (CAST(:placeType AS String) IS NULL OR p.placeType = :placeType)
+              AND (CAST(:search AS String) IS NULL
                     OR LOWER(p.name) LIKE CONCAT('%', CAST(:search AS String), '%')
                     OR LOWER(p.description) LIKE CONCAT('%', CAST(:search AS String), '%')
                     OR LOWER(p.address) LIKE CONCAT('%', CAST(:search AS String), '%'))

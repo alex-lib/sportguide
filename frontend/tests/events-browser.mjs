@@ -11,7 +11,7 @@ const events = [
   { id: 3, name: 'Дата уточняется', date: null, description: 'Короткое описание' },
 ];
 const training = {
-  id: 8, title: 'Пробежка', description: 'Встречаемся перед входом', date: '2027-01-05', time: '09:05',
+  id: 8, canManage: true, title: 'Пробежка', description: 'Встречаемся перед входом', date: '2027-01-05', time: '09:05',
   placeName: 'Парк', district: 'Центральный 🏙', sportType: 'Бег', address: 'ул. Спортивная, 1', phoneNumber: '+79990000000',
 };
 const errors = [];
@@ -24,60 +24,48 @@ try {
   await ctx.route('https://api.sportguide.online/**', r => {
     const url = new URL(r.request().url());
     if (url.pathname === '/api/auth/telegram') return r.fulfill({ json: { token: 'synthetic-test-token' } });
-    if (url.pathname.endsWith('/shown')) return r.fulfill({ json: true });
+    if (url.pathname.endsWith('/api/assistant')) return r.fulfill({ json: ['disabled'] });
     if (url.pathname === '/api/events/1') {
       if (r.request().method() === 'PUT') return r.fulfill({ json: { ...r.request().postDataJSON(), version: 4 } });
       return r.fulfill({ json: { ...events[0], date: [2026, 11, 29], time: [9, 5, 15], version: 3, district: 'LENINSKYY', coordinates: '51.65, 39.15' } });
     }
-    if (url.pathname === '/api/joint-trainings') return r.fulfill({ json: { list: [training] } });
+    if (url.pathname === '/api/joint-trainings') return r.fulfill({ json: { list: [
+      training,
+      { id: 9, title: 'Чужая тренировка', canManage: false, linkToChatWithCreator: 'https://t.me/example' },
+      { id: 10, title: 'Без разрешений' },
+    ] } });
     if (url.pathname === '/api/joint-trainings/8') return r.fulfill({ status: 204 });
     if (url.pathname === '/api/events') return r.fulfill({ json: { list: events } });
     return r.fulfill({ json: { list: [], canEdit } });
   });
   const page = await ctx.newPage();
+  page.setDefaultTimeout(5000);
   page.on('pageerror', e => errors.push(e.message));
   const launch = new URLSearchParams({ tgWebAppData: new URLSearchParams({ auth_date: '1806060000', hash: 'a'.repeat(64), user: JSON.stringify({ id: 123, first_name: 'Test' }) }).toString(), tgWebAppVersion: '8.0', tgWebAppPlatform: 'android', tgWebAppThemeParams: '{}' });
   await page.goto(`${base}/#${launch}`);
   await page.waitForSelector('.tabbar');
   await page.evaluate(() => { location.hash = '/events'; });
-  const cards = page.locator('[data-tour="event-card"]');
+  const cards = page.locator('[data-testid="event-card"]');
   await cards.first().waitFor();
   assert.equal(await cards.count(), 3);
   const first = cards.first();
-  assert.equal(await first.locator('.event-card-date').innerText(), '29 ноября 2026');
-  assert.equal(await first.locator('.date-badge').count(), 0);
-  await first.getByText('воскресенье', { exact: true }).waitFor();
-  await first.getByText('2026', { exact: true }).waitFor();
-  await first.getByText('12:00', { exact: true }).waitFor();
-  assert.equal(await first.locator('.event-card-fact dt').allTextContents().then(v => v.join(',')), 'Когда,Где');
-  const order = await first.locator('.event-card-when').evaluate(e => {
-    const date = e.querySelector('.event-card-date').getBoundingClientRect();
-    const weekday = e.querySelector('.event-card-weekday').getBoundingClientRect();
-    const time = e.querySelector('.event-card-time').getBoundingClientRect();
-    return date.bottom <= weekday.top && weekday.bottom <= time.top;
-  });
-  assert.equal(order, true, 'Date, weekday, then time as plain lines');
-  assert.equal(await first.locator('.event-card-when').evaluate(e => {
-    const styles = [...e.querySelectorAll('p')].map(el => getComputedStyle(el));
-    return styles.every(s => ['fontFamily', 'fontSize', 'fontWeight', 'color'].every(key => s[key] === styles[2][key]));
-  }), true, 'Date and weekday match time typography');
+  assert.equal(await first.locator('.schedule-facts strong').first().innerText(), '29 ноября 2026, 12:00');
+  await first.getByText('воскресенье', {exact:true}).waitFor();
+  assert.deepEqual(await first.locator('dt').evaluateAll(nodes=>nodes.map(el=>el.ariaLabel)),['Когда','Где']);
   await first.getByText('ул. Бакунина, 45А', { exact: true }).waitFor();
-  await first.getByText('Ленинский', { exact: true }).waitFor();
-  const addressLines = await first.locator('.event-card-location p').evaluateAll(els => els.map(e => e.getBoundingClientRect().top));
+  const addressLines = await first.locator('.schedule-facts dd').last().locator('span').evaluateAll(els => els.map(e=>e.getBoundingClientRect().top));
   assert.ok(addressLines[1] > addressLines[0]);
   const more = first.getByRole('link', { name: 'Подробнее', exact: true });
   assert.equal(await more.locator('svg').count(), 0);
   assert.equal(await more.evaluate(el => getComputedStyle(el).justifyContent), 'center');
   assert.equal(await more.getAttribute('href'), events[0].link);
   assert.equal(await more.getAttribute('target'), '_blank');
-  assert.equal(await page.getByRole('link', { name: 'Редактировать событие', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Редактировать', exact: true }).count(), 0);
   assert.equal(await cards.nth(1).getByRole('link', { name: 'Подробнее', exact: true }).count(), 0);
-  await cards.nth(1).getByText('2027', { exact: true }).waitFor();
-  await cards.nth(1).getByText('время уточняется', { exact: true }).waitFor();
-  await cards.nth(2).getByText('время уточняется', { exact: true }).waitFor();
-  assert.equal(await cards.nth(2).locator('.event-card-date').innerText(), 'Дата уточняется');
+  await cards.nth(1).getByText('15 января 2027, время уточняется').waitFor();
+  await cards.nth(2).getByText('Дата уточняется, время уточняется').waitFor();
   const text = first.locator('.event-card-description-text');
-  assert.ok(await text.evaluate(e => e.scrollHeight > e.clientHeight));
+  assert.equal(await text.isVisible(),false);
   await first.getByText('Развернуть описание', { exact: true }).click();
   assert.equal(await text.innerText(), description.trim());
   assert.ok(await text.evaluate(e => e.clientHeight >= e.scrollHeight));
@@ -97,9 +85,8 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   canEdit = true;
   await page.reload();
-  await page.getByRole('link', { name: 'Редактировать событие', exact: true }).first().waitFor();
-  assert.equal(await first.getByRole('link', { name: 'Редактировать событие', exact: true }).getAttribute('href'), '#/events/1/edit');
-  await first.getByRole('link', { name: 'Редактировать событие' }).click();
+  await page.getByRole('button', { name: 'Редактировать', exact: true }).first().waitFor();
+  await first.getByRole('button', { name: 'Редактировать' }).click();
   await page.getByLabel('Адрес').waitFor();
   assert.equal(await page.getByLabel('Координаты').count(), 0);
   const timeInput = page.getByLabel('Время', { exact: true });
@@ -123,7 +110,16 @@ try {
   assert(await timeInput.evaluate(input => input.validity.valueMissing));
 
   await page.evaluate(() => { location.hash = '/joint-trainings'; });
-  await page.locator('[data-tour="training-edit"]').click();
+  await page.locator('[data-testid="training-card"]').first().waitFor();
+  assert.equal(await page.locator('.page-header .eyebrow').count(), 0);
+  const trainings = page.locator('[data-testid="training-card"]');
+  assert.equal(await trainings.count(), 3);
+  assert.equal(await trainings.first().locator('[data-testid="training-delete"]').count(), 1);
+  for (const index of [1, 2]) {
+    assert.equal(await trainings.nth(index).locator('[data-testid="training-edit"], [data-testid="training-delete"]').count(), 0);
+  }
+  assert.equal(await trainings.nth(1).locator('[data-testid="training-write"]').getAttribute('href'), 'https://t.me/example');
+  await page.locator('[data-testid="training-edit"]').click();
   const form = page.locator('#jt-form');
   assert.equal(await form.locator('[type="date"]').inputValue(), training.date);
   assert.equal(await form.locator('[type="time"]').inputValue(), training.time);
