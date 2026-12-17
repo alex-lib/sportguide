@@ -1,81 +1,78 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import WebApp from '@twa-dev/sdk';
 import { apiService } from '../services/api';
 import { crop, stickers, tips, wideTitles } from './assistantTips';
 import './Assistant.css';
 
 const AssistantContext = createContext(null);
 
+// Keep failed writes scoped to the current Telegram account until the next successful sync.
+function pendingKey() {
+  const id = WebApp.initDataUnsafe?.user?.id;
+  return id ? 'sportguide:assistant:pending:' + id : null;
+}
+
+function pendingTips() {
+  try {
+    const key = pendingKey();
+    const ids = key && JSON.parse(localStorage.getItem(key));
+    return Array.isArray(ids) ? ids.filter((id) => Object.hasOwn(tips, id)) : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistPending(ids) {
+  try {
+    const key = pendingKey();
+    if (!key) return;
+    if (ids.length) localStorage.setItem(key, JSON.stringify(ids));
+    else localStorage.removeItem(key);
+  } catch {
+    // Telegram Web may block storage. The server still tracks successful writes.
+  }
+}
+
+function saveTip(id) {
+  apiService
+    .updateAssistant(id)
+    .then(() => {
+      persistPending(pendingTips().filter((item) => item !== id));
+    })
+    .catch(() => {
+      // Retry pending tips on the next launch.
+    });
+}
+
 export function AssistantProvider({ children }) {
   const [records, setRecords] = useState(null);
-  const [failed, setFailed] = useState(false);
-  const queue = useRef(Promise.resolve());
   useEffect(() => {
     let active = true;
     apiService
       .assistant()
       .then((list) => {
-        if (active) setRecords(Array.isArray(list) ? list : []);
+        if (!active || !Array.isArray(list)) return;
+        const pending = pendingTips();
+        setRecords([...list, ...pending]);
+        pending.forEach(saveTip);
       })
       .catch(() => {
-        if (active) {
-          setFailed(true);
-          setRecords([]);
-        }
+        // If the history is unavailable, use regular controls without replaying tips.
       });
     return () => {
       active = false;
     };
   }, []);
 
-  const update = useCallback((action) => {
-    setRecords((old) =>
-      action === 'reset'
-        ? []
-        : action === 'enabled'
-          ? old.filter((x) => x !== 'disabled')
-          : [...new Set([...old, action])]
-    );
-    queue.current = queue.current.then(() => apiService.updateAssistant(action)).catch(() => setFailed(true));
+  const update = useCallback((id) => {
+    setRecords((old) => [...old, id]);
+    persistPending([...new Set([...pendingTips(), id])]);
+    saveTip(id);
   }, []);
-  return <AssistantContext.Provider value={{ records, update, failed }}>{children}</AssistantContext.Provider>;
+  return <AssistantContext.Provider value={{ records, update }}>{children}</AssistantContext.Provider>;
 }
 
-export function AssistantSettings() {
-  const { records, update, failed } = useContext(AssistantContext);
-  const navigate = useNavigate();
-  const enabled = !records?.includes('disabled');
-  return (
-    <section className="sg-settings">
-      <h2 className="settings-section-title">Помощник</h2>
-      <div className="settings-card">
-        <button
-          role="switch"
-          disabled={!records}
-          aria-checked={enabled}
-          onClick={() => update(enabled ? 'disabled' : 'enabled')}
-        >
-          Советы помощника
-          <i />
-        </button>
-        <button
-          className="sg-replay"
-          disabled={!records}
-          onClick={() => {
-            update('reset');
-            navigate('/');
-          }}
-        >
-          Показать подсказки заново <span>↻</span>
-        </button>
-      </div>
-      {failed && <p role="status">Не удалось синхронизировать подсказки. Настройка действует до перезагрузки.</p>}
-    </section>
-  );
-}
-
-// A page offers one tip per visit. Empty states and errors recur when the condition recurs.
-export function Advice({ ids, actions, repeat = false, fallback = null, className = '', onClose }) {
+export function Advice({ ids, actions, fallback = null, className = '', onClose }) {
   const { records } = useContext(AssistantContext);
   if (!ids || records?.includes('disabled')) return fallback;
   if (!records) return fallback;
@@ -85,7 +82,6 @@ export function Advice({ ids, actions, repeat = false, fallback = null, classNam
       key={options.join('-')}
       options={options}
       actions={actions}
-      repeat={repeat}
       fallback={fallback}
       className={className}
       onClose={onClose}
@@ -93,38 +89,33 @@ export function Advice({ ids, actions, repeat = false, fallback = null, classNam
   );
 }
 
-function Tip({ options, actions, repeat, fallback, className, onClose }) {
+function Tip({ options, actions, fallback, className, onClose }) {
   const { records, update } = useContext(AssistantContext);
-  const [id] = useState(() => options.find((item) => repeat || !records.includes(item)));
+  const [id] = useState(() => options.find((item) => !records.includes(item)));
   const [closed, setClosed] = useState(false);
   const node = useRef(null);
   const marked = useRef(false);
   const mark = useCallback(() => {
-    if (!repeat && !marked.current) {
+    if (!marked.current) {
       marked.current = true;
       update(id);
     }
-  }, [repeat, id, update]);
+  }, [id, update]);
   useEffect(() => {
-    if (!node.current || repeat || !id || closed) return;
+    if (!node.current || !id || closed) return;
     if (!window.IntersectionObserver) {
       mark();
       return;
     }
-    let timer;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        clearTimeout(timer);
-        if (entry.intersectionRatio >= 0.6) timer = setTimeout(mark, 1500);
-      },
-      { threshold: 0.6 }
-    );
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        mark();
+        observer.disconnect();
+      }
+    });
     observer.observe(node.current);
-    return () => {
-      clearTimeout(timer);
-      observer.disconnect();
-    };
-  }, [id, closed, repeat, mark]);
+    return () => observer.disconnect();
+  }, [id, closed, mark]);
 
   if (closed || !id) return fallback;
   const [pic, title, copy, button] = tips[id];
@@ -184,7 +175,6 @@ export function RetryAdvice({ retry }) {
   return (
     <Advice
       ids={offline ? 'offline' : 'retry'}
-      repeat
       actions={{ offline: retry, retry }}
       fallback={
         <button type="button" className="btn btn-tint" onClick={retry}>

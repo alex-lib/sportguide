@@ -98,13 +98,12 @@ const Events = () => {
               filter.date === dateOptions[0].value
                 ? 'tomorrow'
                 : searchText || filter.district || filter.date
-                  ? 'reset'
+                  ? 'noresults'
                   : null
             }
-            repeat
             actions={{
               tomorrow: () => handleFilterChange('date', dateOptions[1].value),
-              reset: () => openFilters.current(),
+              noresults: () => openFilters.current(),
             }}
             fallback={
               <EmptyState

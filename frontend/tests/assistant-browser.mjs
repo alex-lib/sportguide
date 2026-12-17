@@ -27,6 +27,7 @@ const form = {
 };
 const coach = { ...form, id: 7, workPlaces: [place], telegramUsername: form.username, photoUrl: 'coaches/7/photo.jpg' };
 const original = { data: form, workPlaces: [place], photoUrl: coach.photoUrl, version: 2 };
+let failSettingsOnce = true;
 let admin = false,
   pending = false,
   own = true;
@@ -57,9 +58,11 @@ await page.route('**/*', async (r) => {
   if (path.endsWith('/telegram')) json = { token: 'smoke-token' };
   if (path === '/api/assistant') {
     const action = u.searchParams.get('action');
-    if (action === 'reset') seen.clear();
-    else if (action === 'enabled') seen.delete('disabled');
-    else if (action) seen.add(action);
+    if (action === 'settings' && failSettingsOnce) {
+      failSettingsOnce = false;
+      return r.fulfill({ status: 503, json: {} });
+    }
+    if (action) seen.add(action);
     json = [...seen];
   }
   if (path.endsWith('/permissions')) json = { canManage: admin, canEdit: admin };
@@ -154,12 +157,26 @@ try {
   await page.locator('.modal').waitFor({ state: 'hidden' });
   assert.ok(requests.some((r) => r.method() === 'DELETE' && r.url().endsWith('/api/events/1')));
   await page.getByLabel('Настройки', { exact: true }).click();
-  await page.getByRole('switch', { name: 'Советы помощника' }).click();
-  await page.locator('.sg-help').waitFor({ state: 'hidden' });
-  await page.locator('.sg-replay').click();
-  await tip('welcome').waitFor();
+  await tip('settings').waitFor();
+  assert.equal(await page.locator('.settings-page section').count(), 2);
+  await page.getByRole('switch').last().waitFor();
+  assert.equal(await page.getByRole('switch').count(), 5);
+  await tip('settings').locator('.sg-hide').click();
+  assert.equal(failSettingsOnce, false);
+  assert.equal(seen.has('settings'), false);
+  const retry = page.waitForResponse(r => r.url().endsWith('/api/assistant?action=settings') && r.ok());
+  await page.reload();
+  await retry;
+  assert.equal(seen.has('settings'), true);
+  assert.equal(await tip('settings').count(), 0);
+  await go('/');
+  await tip('ai').waitFor();
+  assert.equal(await tip('welcome').count(), 0);
+  await go('/settings');
+  await page.locator('.settings-card').waitFor();
+  assert.equal(await page.locator('.sg-help').count(), 0);
   assert.deepEqual(errors, []);
-  console.log('PASS dashboard, page 2, owner edits, pending, review, admin event create/delete, assistant settings');
+  console.log('PASS dashboard, page 2, owner edits, pending, review, admin event create/delete, one-time tips and retry');
 } finally {
   await browser.close();
 }

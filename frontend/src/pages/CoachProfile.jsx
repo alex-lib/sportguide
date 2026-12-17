@@ -168,7 +168,6 @@ const CoachProfile = () => {
                   mine.pending ? (
                     <Advice
                       ids="pending"
-                      repeat
                       fallback={
                         <p role="status" className="pending-label">
                           Изменения на рассмотрении

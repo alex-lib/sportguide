@@ -429,7 +429,6 @@ const CatalogSubmission = ({ catalog, editing = false }) => {
         {done ? (
           <Advice
             ids="sent"
-            repeat
             actions={{ sent: () => navigate(returnPath, { replace: true }) }}
             fallback={
               <Button to={returnPath} fullWidth replace>

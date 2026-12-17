@@ -1,6 +1,7 @@
 package com.sport.service.repositories;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.sport.service.entities.TourRecord;
 import com.sport.service.services.TourRecordService;
@@ -75,17 +76,17 @@ class CreationTourJpaTest {
     }
 
     @Test
-    void assistantResetIsScopedToCurrentUserAndDoesNotDeleteLegacyRows() {
+    void tipsAreRememberedPerAccountAndCannotBeReset() {
         transactions.executeWithoutResult(status -> {
             records.updateAssistant(10L, "welcome");
-            records.updateAssistant(10L, "disabled");
+            records.updateAssistant(10L, "team");
+            records.updateAssistant(10L, "noresults");
             records.updateAssistant(20L, "settings");
         });
-        assertThat(records.assistantState(10L)).containsExactlyInAnyOrder("welcome", "disabled");
-        transactions.executeWithoutResult(status -> records.updateAssistant(10L, "enabled"));
-        assertThat(records.assistantState(10L)).containsExactly("welcome");
-        transactions.executeWithoutResult(status -> records.updateAssistant(10L, "reset"));
-        assertThat(records.assistantState(10L)).isEmpty();
+        for (String action : new String[]{"reset", "disabled", "enabled"}) {
+            assertThatThrownBy(() -> records.updateAssistant(10L, action)).isInstanceOf(IllegalArgumentException.class);
+        }
+        assertThat(records.assistantState(10L)).containsExactlyInAnyOrder("welcome", "team", "noresults");
         assertThat(records.assistantState(20L)).containsExactly("settings");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM tour_records WHERE subscriber_id = 10 AND route = '/events'", Integer.class)).isOne();
     }

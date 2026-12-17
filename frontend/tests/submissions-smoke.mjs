@@ -219,8 +219,12 @@ try {
       }
       console.log('PASS', catalog);
     }
-  assert.ok(completed.includes('createcoaches'));
-  assert.ok(!completed.includes('team') && !completed.includes('createplaces'), 'empty results must not permanently dismiss a tip');
+    for (const id of ['createcoaches', 'team', 'createplaces', 'sent']) {
+      assert.equal(completed.filter(tip => tip === id).length, 1, id);
+    }
+    await page.evaluate(() => { location.hash = '/places'; });
+    await page.getByText('Мест не найдено', { exact: true }).waitFor();
+    assert.equal(await page.locator('.sg-help').count(), 0);
   } catch (error) {
     console.error(await page.locator('body').innerText());
     throw error;

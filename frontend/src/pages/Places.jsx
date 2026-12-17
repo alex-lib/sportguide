@@ -169,7 +169,6 @@ const Places = () => {
         {!map && !loading && !error && !pending && (
           <Advice
             ids={advice}
-            repeat={Boolean(locationError)}
             actions={{
               near: toggleNearby,
               map: openCatalogMap,
@@ -209,7 +208,6 @@ const Places = () => {
         ) : !error && places.length === 0 ? (
           <Advice
             ids={!pending && !locationError && !map ? 'createplaces' : null}
-            repeat
             actions={{ createplaces: () => navigate('/places/submit') }}
             fallback={
               <EmptyState

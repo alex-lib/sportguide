@@ -110,52 +110,6 @@
 .sg-standby button {
   margin-top: 15px;
 }
-.sg-settings {
-  margin: 12px 0 22px;
-  padding-bottom: 18px;
-}
-.sg-settings button {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 15px;
-  text-align: left;
-  gap: 8px;
-  padding: 16px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-.sg-settings .sg-replay {
-  color: var(--brand);
-  border-top: 1px solid var(--sep);
-}
-.sg-settings i {
-  position: relative;
-  width: 42px;
-  height: 25px;
-  border-radius: 20px;
-  background: #74817e;
-}
-.sg-settings i:after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 19px;
-  height: 19px;
-  border-radius: 50%;
-  background: white;
-}
-.sg-settings [aria-checked='true'] i {
-  background: #078574;
-}
-.sg-settings [aria-checked='true'] i:after {
-  left: 20px;
-}
 .sg-help {
   display: flex;
   flex-direction: column;
