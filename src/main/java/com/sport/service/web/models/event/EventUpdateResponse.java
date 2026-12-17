@@ -1,5 +1,6 @@
 package com.sport.service.web.models.event;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.sport.service.entities.Event;
 import com.sport.service.entities.enums.common.District;
 
@@ -11,8 +12,8 @@ public record EventUpdateResponse(
         Long version,
         String name,
         String description,
-        LocalDate date,
-        LocalTime time,
+        @JsonFormat(shape = JsonFormat.Shape.STRING) LocalDate date,
+        @JsonFormat(shape = JsonFormat.Shape.STRING) LocalTime time,
         District district,
         String address,
         String placeName,

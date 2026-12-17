@@ -10,6 +10,10 @@ const events = [
   { id: 2, name: 'Тренировка без ссылки', date: '2027-01-15', time: 'Время уточняется', description, link: '-' },
   { id: 3, name: 'Дата уточняется', date: null, description: 'Короткое описание' },
 ];
+const training = {
+  id: 8, title: 'Пробежка', description: 'Встречаемся перед входом', date: '2027-01-05', time: '09:05',
+  placeName: 'Парк', district: 'Центральный 🏙', sportType: 'Бег', address: 'ул. Спортивная, 1', phoneNumber: '+79990000000',
+};
 const errors = [];
 let canEdit = false;
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -22,8 +26,11 @@ try {
     if (url.pathname === '/api/auth/telegram') return r.fulfill({ json: { token: 'synthetic-test-token' } });
     if (url.pathname.endsWith('/shown')) return r.fulfill({ json: true });
     if (url.pathname === '/api/events/1') {
-      return r.fulfill({ json: { ...events[0], version: 3, district: 'LENINSKYY', coordinates: '51.65, 39.15' } });
+      if (r.request().method() === 'PUT') return r.fulfill({ json: { ...r.request().postDataJSON(), version: 4 } });
+      return r.fulfill({ json: { ...events[0], date: [2026, 11, 29], time: [9, 5, 15], version: 3, district: 'LENINSKYY', coordinates: '51.65, 39.15' } });
     }
+    if (url.pathname === '/api/joint-trainings') return r.fulfill({ json: { list: [training] } });
+    if (url.pathname === '/api/joint-trainings/8') return r.fulfill({ status: 204 });
     if (url.pathname === '/api/events') return r.fulfill({ json: { list: events } });
     return r.fulfill({ json: { list: [], canEdit } });
   });
@@ -87,6 +94,7 @@ try {
       await page.screenshot({ path: `/tmp/sportguide-event-cards-${theme}-${width}.png` });
     }
   }
+  await page.setViewportSize({ width: 390, height: 844 });
   canEdit = true;
   await page.reload();
   await page.getByRole('link', { name: 'Редактировать событие', exact: true }).first().waitFor();
@@ -95,9 +103,10 @@ try {
   await page.getByLabel('Адрес').waitFor();
   assert.equal(await page.getByLabel('Координаты').count(), 0);
   const timeInput = page.getByLabel('Время', { exact: true });
-  await timeInput.fill('');
-  assert(await timeInput.evaluate(input => input.validity.valueMissing));
-  await timeInput.fill('12:00');
+  const dateInput = page.getByLabel('Дата', { exact: true });
+  assert.equal(await dateInput.inputValue(), '2026-11-29');
+  assert.equal(await timeInput.inputValue(), '09:05:15');
+  await page.getByLabel('Описание').fill('Изменили только описание');
   const updated = page.waitForRequest(r => r.method() === 'PUT' && r.url().endsWith('/api/events/1'));
   await page.getByRole('button', { name: 'Сохранить изменения' }).click();
   const body = (await updated).postDataJSON();
@@ -105,6 +114,30 @@ try {
   assert.equal(body.version, 3);
   assert.equal(body.address, events[0].address);
   await page.getByText('Изменения сохранены').waitFor();
+  assert.equal(body.date, '2026-11-29');
+  assert.equal(body.time, '09:05:15');
+  assert.equal(body.description, 'Изменили только описание');
+  assert.equal(await dateInput.inputValue(), body.date);
+  assert.equal(await timeInput.inputValue(), body.time);
+  await timeInput.fill('');
+  assert(await timeInput.evaluate(input => input.validity.valueMissing));
+
+  await page.evaluate(() => { location.hash = '/joint-trainings'; });
+  await page.locator('[data-tour="training-edit"]').click();
+  const form = page.locator('#jt-form');
+  assert.equal(await form.locator('[type="date"]').inputValue(), training.date);
+  assert.equal(await form.locator('[type="time"]').inputValue(), training.time);
+  assert.equal(await form.locator('select').first().inputValue(), 'RUNNING');
+  assert.equal(await form.locator('select').last().inputValue(), 'CENTRALNYY');
+  await form.locator('textarea').fill('Сбор у входа в парк');
+  const saveTraining = page.waitForRequest(r => r.method() === 'PUT' && r.url().endsWith('/api/joint-trainings/8'));
+  await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+  const payload = (await saveTraining).postDataJSON();
+  assert.equal(payload.description, 'Сбор у входа в парк');
+  assert.equal(payload.date, training.date);
+  assert.equal(payload.time, training.time);
+  assert.equal(payload.district, 'CENTRALNYY');
+  assert.equal(payload.sportType, 'RUNNING');
   assert.deepEqual(errors, []);
-  console.log('PASS: event date/weekday/year across timezones, time/location, expandable full description without external link, keyboard, permission-aware editing, 320/390/1440 layouts in both themes');
+  console.log('PASS: event date/weekday/year across timezones, time/location, expandable full description without external link, keyboard, event and training edits preserving date/time, 320/390/1440 layouts in both themes');
 } finally { await browser.close(); }

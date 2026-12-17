@@ -12,7 +12,7 @@ const places = [
   { id: 175, name: 'Без координат', coordinates: 'Координаты места не указаны' },
 ];
 const portrait = process.env.COACH_TEST_PHOTO ? await readFile(process.env.COACH_TEST_PHOTO) : tile;
-const errors = [], placeRequests = [];
+const errors = [], placeRequests = [], tourRequests = [];
 let failProfile = false;
 const profile = { id: 1, name: 'Тренер с местами', telegramUsername: '[@test_coach](https://t.me/test_coach)',
   sportTypes: ['Фитнес'], age: 33, sex: 'Мужчина', yearsOfExperience: 8,
@@ -32,6 +32,7 @@ try {
   await ctx.route('https://api.sportguide.online/**', r => {
     const u = new URL(r.request().url());
     if (u.pathname === '/api/auth/telegram') return r.fulfill({ json: { token: 'synthetic-test-token' } });
+    if (u.pathname.startsWith('/api/tours/')) tourRequests.push(u.pathname);
     if (u.pathname.endsWith('/shown')) return r.fulfill({ json: true });
     if (u.pathname === '/api/places') placeRequests.push(u.href);
     if (u.pathname === '/api/coaches/photo') return r.fulfill({ contentType: process.env.COACH_TEST_PHOTO ? 'image/jpeg' : 'image/png', body: portrait });
@@ -176,6 +177,8 @@ try {
   assert.equal(await page.getByRole('button', { name: 'К тренерам', exact: true }).count(), 0);
   await page.locator('.tabbar').getByRole('link', { name: 'Тренеры', exact: true }).click();
   await page.getByRole('link', { name: 'Открыть карточку', exact: true }).first().waitFor();
+  assert.ok(tourRequests.includes('/api/tours/coaches/shown'));
+  assert.deepEqual(tourRequests.filter(path => /^\/api\/tours\/coaches\/\d+\//.test(path)), []);
   assert.deepEqual(placeRequests, []);
   assert.deepEqual(errors, []);
   console.log('PASS: list workplace maps preserved; full profile, photo, all fields, Telegram SDK chat command, phone link, profile map, reload/back, mobile/desktop, retry/404/missing fields; no entire places catalog load');

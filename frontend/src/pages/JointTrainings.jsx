@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { apiService } from '../services/api.js';
 import FilterPanel from '../components/FilterPanel.jsx';
 import { DISTRICTS, SPORT_TYPES } from '../constants/filters.js';
-import { toLocalISODate } from '../utils/date.js';
+import { scheduleForForm, toLocalISODate } from '../utils/date.js';
 import WebApp from '@twa-dev/sdk';
 import {
   Page,
@@ -48,6 +48,12 @@ const EMPTY_FORM = {
 const getSportLabel = (sportType) => {
   const sport = SPORT_TYPES.find(s => s.value === sportType);
   return sport ? sport.label : sportType;
+};
+
+// The list API returns translated labels, including an emoji after the district.
+const optionValue = (options, raw) => {
+  const label = raw?.replace(/[^а-яёa-z0-9]+$/iu, '').toLowerCase();
+  return options.find(option => option.value === raw || option.label.toLowerCase() === label)?.value || '';
 };
 
 const formatDateTime = (date, time) => {
@@ -167,30 +173,13 @@ const JointTrainings = () => {
   };
 
   const handleEdit = (training) => {
-    let formattedDate = training.date;
-    let formattedTime = training.time;
-
-    if (training.date) {
-      if (typeof training.date === 'string' && training.date.includes('T')) {
-        formattedDate = training.date.split('T')[0];
-      } else if (typeof training.date === 'string') {
-        formattedDate = training.date;
-      } else {
-        formattedDate = toLocalISODate(training.date);
-      }
-    }
-    if (training.time && typeof training.time === 'string' && training.time.includes(':')) {
-      formattedTime = training.time.substring(0, 5);
-    }
-
     setFormData({
       title: training.title || '',
       description: training.description || '',
-      date: formattedDate || '',
-      time: formattedTime || '',
-      sportType: training.sportType || '',
+      ...scheduleForForm(training),
+      sportType: optionValue(SPORT_TYPES, training.sportType),
       placeName: training.placeName || '',
-      district: training.district || '',
+      district: optionValue(DISTRICTS, training.district),
       address: training.address || '',
       phoneNumber: (training.phoneNumber || '').replace('+7', ''),
     });
@@ -314,7 +303,7 @@ const JointTrainings = () => {
               <Input type="date" value={formData.date} onChange={setField('date')} required />
             </Field>
             <Field label="Время">
-              <Input type="time" value={formData.time} onChange={setField('time')} required />
+              <Input type="time" step={formData.time.length > 5 ? 1 : 60} value={formData.time} onChange={setField('time')} required />
             </Field>
           </FieldRow>
           <Field label="Вид спорта">
