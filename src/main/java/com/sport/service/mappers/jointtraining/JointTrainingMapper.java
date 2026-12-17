@@ -14,7 +14,7 @@ import java.util.List;
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface JointTrainingMapper {
 
-    default ListJointTrainingResponse jointTrainingListToListJointTrainingResponse(List<JointTraining> jointTraining) {
+    default ListJointTrainingResponse jointTrainingListToListJointTrainingResponse(List<JointTraining> jointTrainings, Subscriber viewer) {
         return null;
     }
 

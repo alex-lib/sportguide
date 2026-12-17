@@ -37,7 +37,7 @@ async function context({ blockSdk = false, rejectAuth = false } = {}) {
       auth.push(r.request().postDataJSON());
       return r.fulfill({ status: rejectAuth ? 400 : 200, json: rejectAuth ? {} : { token: 'synthetic-test-token' } });
     }
-    return r.fulfill({ json: r.request().url().endsWith('/shown') ? true : { list: [], canEdit: false } });
+    return r.fulfill({ json: r.request().url().endsWith('/api/assistant') ? ['disabled'] : { list: [], canEdit: false } });
   });
   return { ctx, auth };
 }

@@ -20,7 +20,7 @@ try {
   await page.route('https://api.sportguide.online/**', r => {
     const path = new URL(r.request().url()).pathname;
     if (path.endsWith('/auth/telegram')) return r.fulfill({ json: { token: 'test-token' } });
-    if (path.endsWith('/shown')) return r.fulfill({ json: true });
+    if (path.endsWith('/api/assistant')) return r.fulfill({ json: ['disabled'] });
     return r.fulfill({ json: { list: [venue], totalPages: 1 } });
   });
   let vectorFailed = false;
@@ -74,7 +74,7 @@ try {
   await page.locator('.map-container').waitFor({ state: 'hidden' });
   for (const [label, telegramColor, style] of [['Светлая', '#111111', 'mint'], ['Тёмная', '#ffffff', 'midnight']]) {
     await page.evaluate(() => { location.hash = '/settings'; });
-    await page.getByRole('radio', { name: label, exact: true }).check();
+    await page.locator('.mode-choice').getByRole('button', { name: label, exact: true }).click();
     await page.evaluate(() => { location.hash = '/places'; });
     await open();
     await canvas.waitFor();

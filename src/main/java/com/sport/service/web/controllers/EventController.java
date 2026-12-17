@@ -5,6 +5,12 @@ import com.sport.service.web.models.event.EventUpdateRequest;
 import com.sport.service.web.models.event.EventUpdateResponse;
 import com.sport.service.web.models.event.ListEventResponse;
 
+import com.sport.service.web.models.CatalogPagination;
+import com.sport.service.web.models.event.EventSubmission;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
@@ -42,6 +48,20 @@ public class EventController {
         return eventService.getForEditing(id);
     }
 
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Long> create(@Valid @RequestBody EventSubmission request) {
+        return Map.of("id", eventService.publishSubmission(request));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        eventService.deleteEvent(id);
+    }
+
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public EventUpdateResponse update(
@@ -54,7 +74,10 @@ public class EventController {
     public ListEventResponse getAllEvents(
             @RequestParam(required = false) String district,
             @RequestParam(required = false) String date,
-            @RequestParam(required = false) String search) {
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(defaultValue = "20") int size) {
+        if (page != null) return eventService.findAllEventsWithFilter(district, date, search, CatalogPagination.request(page, size));
         return eventService.findAllEventsWithFilter(district, date, search);
     }
 }

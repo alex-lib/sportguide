@@ -3,6 +3,7 @@ package com.sport.service.entities;
 import com.sport.service.entities.enums.common.District;
 import com.sport.service.entities.enums.common.SportType;
 import com.sport.service.entities.enums.jointtraining.ApprovalStatus;
+import com.sport.service.entities.enums.subscriber.RoleType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.persistence.GeneratedValue;
@@ -85,4 +86,9 @@ public class JointTraining {
 
     @Column(name = "approved_at")
     private LocalDateTime approvedAt;
+
+    public boolean canBeManagedBy(Subscriber viewer) {
+        return viewer != null && viewer.getId() != null
+                && (viewer.getRole() == RoleType.ADMIN || (subscriber != null && viewer.getId().equals(subscriber.getId())));
+    }
 }

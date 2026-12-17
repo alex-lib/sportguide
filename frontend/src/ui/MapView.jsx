@@ -1,3 +1,6 @@
+import { useNavigate } from 'react-router-dom';
+import MapSwitch from './MapSwitch';
+import { Advice } from '../components/Assistant';
 import { useEffect, useMemo } from 'react';
 import { MapContainer, Popup, ZoomControl } from 'react-leaflet';
 import MapBackground from './MapBackground.jsx';
@@ -51,6 +54,8 @@ const PlacePopup = ({ venues, point, chooseMap, openCard }) => {
 const MapView = ({ places, focusNearby = false, loading = false, error, onRetry }) => {
   const { map, openCard, mapCoordinates, chooseMap, back } = usePlaceMap();
   const { location } = useUserLocation();
+  const navigate = useNavigate();
+  const toList = map.fromHome ? () => navigate('/places', {replace: true}) : back;
   const selected = places.find(place => place.id === map.cardId);
   useEffect(() => {
     if (selected || mapCoordinates) return; // The active sheet handles Escape.
@@ -79,7 +84,7 @@ const MapView = ({ places, focusNearby = false, loading = false, error, onRetry 
 
   if (loading || error || markers.length === 0) {
     return (
-      <Modal open title="Карта" hideCancel bodyClassName="map-modal-body">
+      <Modal open title={map.place || map.coachId ? "Карта" : <MapSwitch map toggle={toList} />} hideCancel bodyClassName="map-modal-body">
         {loading ? <p role="status">Загружаем карту…</p> : error ? (
           <div><p role="alert">{error}</p><Button onClick={onRetry}>Повторить</Button></div>
         ) : <p role="status">По выбранным фильтрам нет мест с координатами.</p>}
@@ -92,8 +97,9 @@ const MapView = ({ places, focusNearby = false, loading = false, error, onRetry 
   );
 
   return (
-    <Modal open title="Карта" hideCancel bodyClassName="map-modal-body">
+    <Modal open title={map.place || map.coachId ? "Карта" : <MapSwitch map toggle={toList} />} hideCancel bodyClassName="map-modal-body">
       <div className="map-container">
+        {!selected && !mapCoordinates && <Advice className="sg-pin" ids="markers" />}
         <MapContainer center={center} zoom={markers.length === 1 ? 15 : 14} minZoom={2} maxZoom={19} zoomAnimation={false} zoomControl={false} attributionControl={false}
           style={{ height: '100%', width: '100%' }}>
           <MapBackground />

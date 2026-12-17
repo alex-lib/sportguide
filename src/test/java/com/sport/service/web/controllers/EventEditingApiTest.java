@@ -6,7 +6,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -83,6 +85,22 @@ class EventEditingApiTest {
                                 .content(BODY))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(service);
+    }
+
+    @Test
+    void onlyAdminsCanPublishAndDeleteEvents() throws Exception {
+        String body = BODY.replace("\"version\":0,", "").replace("2026-11-07", "2099-12-10");
+        mvc.perform(post("/api/events").contentType("application/json").content(body)
+                        .header("Authorization", token("SUBSCRIBER"))).andExpect(status().isForbidden());
+        mvc.perform(delete("/api/events/1").header("Authorization", token("SUBSCRIBER")))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(service);
+        mvc.perform(post("/api/events").contentType("application/json").content(body)
+                        .header("Authorization", token("ADMIN"))).andExpect(status().isCreated());
+        mvc.perform(delete("/api/events/1").header("Authorization", token("ADMIN")))
+                .andExpect(status().isNoContent());
+        verify(service).publishSubmission(argThat(event -> "Матч".equals(event.name())));
+        verify(service).deleteEvent(1L);
     }
 
     @Test

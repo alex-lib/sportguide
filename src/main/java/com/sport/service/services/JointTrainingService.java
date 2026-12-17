@@ -2,6 +2,9 @@ package com.sport.service.services;
 
 import static com.sport.service.entities.enums.jointtraining.ApprovalStatus.PENDING;
 
+import com.sport.service.entities.enums.subscriber.RoleType;
+import org.springframework.data.domain.Pageable;
+
 import com.sport.service.bot.TelegramMessageSender;
 import com.sport.service.configurations.LocationProperties;
 import com.sport.service.entities.JointTraining;
@@ -9,7 +12,6 @@ import com.sport.service.entities.Subscriber;
 import com.sport.service.entities.enums.common.District;
 import com.sport.service.entities.enums.common.SportType;
 import com.sport.service.entities.enums.jointtraining.ApprovalStatus;
-import com.sport.service.entities.enums.subscriber.RoleType;
 import com.sport.service.exceptions.NotFoundException;
 import com.sport.service.mappers.jointtraining.JointTrainingMapper;
 import com.sport.service.repositories.JointTrainingRepository;
@@ -54,7 +56,13 @@ public class JointTrainingService {
     @Value("${telegram.secondAdminId}")
     private String secondAdminId;
 
-    public ListJointTrainingResponse findAllJointTrainings(String districtStr, String dateStr, List<String> sportTypeRequest, String search) {
+    public ListJointTrainingResponse findAllJointTrainings(String districtStr, String dateStr, List<String> sportTypeRequest, String search, Long userId) {
+        return findAllJointTrainings(districtStr, dateStr, sportTypeRequest, search, userId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public ListJointTrainingResponse findAllJointTrainings(String districtStr, String dateStr, List<String> sportTypeRequest,
+                                                           String search, Long userId, Pageable pageable) {
         log.info(
                 "findAll JointTrainings | district={}, date={}, sportTypes={}",
                 districtStr,
@@ -73,6 +81,13 @@ public class JointTrainingService {
                     sportTypeRequest.stream().map(SportType::valueOf).collect(Collectors.toList());
         }
 
+        if (pageable != null) {
+            var now = LocalDateTime.now(ZoneId.of(locationProperties.timeZone()));
+            var page = jointTrainingRepository.findWithFilters(district, date, sportTypes, search, pageable, now);
+            var response = jointTrainingMapper.jointTrainingListToListJointTrainingResponse(page.getContent(), subscriberService.findById(userId));
+            response.setPagination(page);
+            return response;
+        }
         var result = jointTrainingRepository.findWithFilters(district, date, sportTypes, search);
         log.info(
                 "findAll JointTrainings | resolved district={}, date={}, sportTypes={}, search={} | found={} trainings",
@@ -81,11 +96,11 @@ public class JointTrainingService {
                 sportTypes,
                 search,
                 result.size());
-        return jointTrainingMapper.jointTrainingListToListJointTrainingResponse(result);
+        return jointTrainingMapper.jointTrainingListToListJointTrainingResponse(result, subscriberService.findById(userId));
     }
 
     @Transactional
-    public void createJointTraining(CreateJointTrainingRequest request, Long userId) {
+    public boolean createJointTraining(CreateJointTrainingRequest request, Long userId) {
         Subscriber subscriber = subscriberService.findById(userId);
         JointTraining jointTraining =
                 jointTrainingMapper.createJointTrainingRequestToJointTraining(request, subscriber);
@@ -94,11 +109,12 @@ public class JointTrainingService {
         jointTraining = jointTrainingRepository.save(jointTraining);
         jointTraining.setSubscriber(subscriber);
 
-        processJointTrainingApprovalRequest(jointTraining);
+        moderate(jointTraining, subscriber);
+        return jointTraining.getApprovalStatus() == PENDING;
     }
 
     @Transactional
-    public void updateJointTrainingById(CreateJointTrainingRequest request, Long id, Long userId) {
+    public boolean updateJointTrainingById(CreateJointTrainingRequest request, Long id, Long userId) {
         Subscriber subscriber = subscriberService.findById(userId);
 
         JointTraining jointTraining =
@@ -106,20 +122,20 @@ public class JointTrainingService {
                         .findById(id)
                         .orElseThrow(() -> new NotFoundException("JointTraining with id " + id + " not found"));
 
-        if (!jointTraining.getSubscriber().getId().equals(userId)
-                && subscriber.getRole() != RoleType.ADMIN) {
+        if (!jointTraining.canBeManagedBy(subscriber)) {
             throw new AccessDeniedException("You don't have permission to update this joint training");
         }
 
         JointTraining updatedJointTraining =
-                jointTrainingMapper.createJointTrainingRequestToJointTraining(request, subscriber);
+                jointTrainingMapper.createJointTrainingRequestToJointTraining(request, jointTraining.getSubscriber());
 
         BeanUtils.copyNonNullProperties(updatedJointTraining, jointTraining);
 
         jointTraining.setApprovalStatus(ApprovalStatus.PENDING);
         jointTrainingRepository.save(jointTraining);
 
-        processJointTrainingApprovalRequest(jointTraining);
+        moderate(jointTraining, subscriber);
+        return jointTraining.getApprovalStatus() == PENDING;
     }
 
     @Transactional
@@ -131,12 +147,19 @@ public class JointTrainingService {
                         .findById(id)
                         .orElseThrow(() -> new NotFoundException("JointTraining with id " + id + " not found"));
 
-        if (!jointTraining.getSubscriber().getId().equals(userId)
-                && subscriber.getRole() != RoleType.ADMIN) {
+        if (!jointTraining.canBeManagedBy(subscriber)) {
             throw new AccessDeniedException("You don't have permission to delete this joint training");
         }
 
         jointTrainingRepository.deleteById(id);
+    }
+
+    private void moderate(JointTraining training, Subscriber actor) {
+        if (actor.getRole() == RoleType.ADMIN) {
+            publish(training);
+        } else {
+            processJointTrainingApprovalRequest(training);
+        }
     }
 
     @Transactional
@@ -145,6 +168,11 @@ public class JointTrainingService {
 
         if (jt.getApprovalStatus() != ApprovalStatus.PENDING) return;
 
+        publish(jt);
+        notifyUserApproved(jt);
+    }
+
+    private void publish(JointTraining jt) {
         boolean firstPublication = jt.getApprovedAt() == null;
         jt.setApprovalStatus(ApprovalStatus.APPROVED);
         jt.setApprovedAt(LocalDateTime.now());
@@ -156,7 +184,6 @@ public class JointTrainingService {
                             .message(notificationCreatorService.createNewJointTrainingNotification(jt))
                             .build());
         }
-        notifyUserApproved(jt);
     }
 
     @Transactional

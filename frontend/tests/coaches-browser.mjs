@@ -33,8 +33,8 @@ try {
     const u = new URL(r.request().url());
     if (u.pathname === '/api/auth/telegram') return r.fulfill({ json: { token: 'synthetic-test-token' } });
     if (u.pathname.startsWith('/api/tours/')) tourRequests.push(u.pathname);
-    if (u.pathname.endsWith('/shown')) return r.fulfill({ json: true });
-    if (u.pathname === '/api/places') placeRequests.push(u.href);
+    if (u.pathname.endsWith('/api/assistant')) return r.fulfill({ json: ['disabled'] });
+    if (u.pathname === '/api/places' && u.searchParams.get('size') !== '2') placeRequests.push(u.href);
     if (u.pathname === '/api/coaches/photo') return r.fulfill({ contentType: process.env.COACH_TEST_PHOTO ? 'image/jpeg' : 'image/png', body: portrait });
     if (u.pathname === '/api/coaches/1/profile') return r.fulfill(failProfile ? { status: 503, json: {} } : { json: profile });
     if (u.pathname === '/api/coaches/2/profile') return r.fulfill({ json: { id: 2, name: 'Тренер без мест', yearsOfExperience: 0 } });
@@ -53,8 +53,8 @@ try {
   await page.waitForSelector('[data-theme]');
   await page.evaluate(() => { location.hash = '/coaches'; });
   await page.getByText('Тренер с местами', { exact: true }).waitFor();
-  assert.equal(await page.locator('[data-tour="coach-card"]').count(), 3);
-  const firstCard = page.locator('[data-tour="coach-card"]').first();
+  assert.equal(await page.locator('[data-testid="coach-card"]').count(), 3);
+  const firstCard = page.locator('[data-testid="coach-card"]').first();
   const openCard = firstCard.getByRole('link', { name: 'Открыть карточку', exact: true });
   assert.equal(await openCard.locator('svg').count(), 0);
   assert.equal(await openCard.evaluate(el => getComputedStyle(el).justifyContent), 'center');
@@ -64,8 +64,7 @@ try {
   await page.getByText('0 лет опыта', { exact: true }).waitFor();
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
-    const compact = await firstCard.locator('.coach-mini-description').evaluate(e => ({ height: e.clientHeight, line: parseFloat(getComputedStyle(e).lineHeight) }));
-    assert.ok(compact.height <= compact.line * 2 + 1);
+    assert.equal(await firstCard.locator('.coach-mini-description').count(), 0);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   }
   await page.setViewportSize({ width: 390, height: 844 });
@@ -115,7 +114,7 @@ try {
   await page.locator('.map-modal-body').waitFor({ state: 'hidden' });
   assert.equal(await page.getByRole('link', { name: 'Связаться с тренером', exact: true }).count(), 0);
   await page.getByRole('link', { name: 'Открыть карточку', exact: true }).first().click();
-  const detail = page.locator('[data-tour="coach-profile"]');
+  const detail = page.locator('[data-testid="coach-profile"]');
   await detail.waitFor();
   assert.equal(new URL(page.url()).hash, '#/coaches/1');
   assert.equal(await page.locator('.tab[aria-current="page"]').innerText(), 'Тренеры');
@@ -155,7 +154,7 @@ try {
   await detail.waitFor();
   assert.equal(await page.getByRole('button', { name: 'К тренерам', exact: true }).count(), 0);
   await page.locator('.tabbar').getByRole('link', { name: 'Тренеры', exact: true }).click();
-  await page.locator('[data-tour="coach-card"]').first().waitFor();
+  await page.locator('[data-testid="coach-card"]').first().waitFor();
   // The photo/name link also opens the profile, and browser Back restores the list.
   await page.locator('.coach-profile-link').first().click();
   await detail.waitFor();
@@ -177,8 +176,7 @@ try {
   assert.equal(await page.getByRole('button', { name: 'К тренерам', exact: true }).count(), 0);
   await page.locator('.tabbar').getByRole('link', { name: 'Тренеры', exact: true }).click();
   await page.getByRole('link', { name: 'Открыть карточку', exact: true }).first().waitFor();
-  assert.ok(tourRequests.includes('/api/tours/coaches/shown'));
-  assert.deepEqual(tourRequests.filter(path => /^\/api\/tours\/coaches\/\d+\//.test(path)), []);
+  assert.deepEqual(tourRequests, []);
   assert.deepEqual(placeRequests, []);
   assert.deepEqual(errors, []);
   console.log('PASS: list workplace maps preserved; full profile, photo, all fields, Telegram SDK chat command, phone link, profile map, reload/back, mobile/desktop, retry/404/missing fields; no entire places catalog load');

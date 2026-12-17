@@ -1,4 +1,9 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
+import { Advice } from '../components/Assistant';
+import { SettingsButton } from '../ui/Page';
+import CatalogMore from '../components/CatalogMore';
+import { useCatalog, useFocusItem } from '../components/useCatalog';
+import TrainingCard from '../components/TrainingCard';
+import { useState, useRef } from 'react';
 import { apiService } from '../services/api.js';
 import FilterPanel from '../components/FilterPanel.jsx';
 import { DISTRICTS, SPORT_TYPES } from '../constants/filters.js';
@@ -7,17 +12,7 @@ import WebApp from '@twa-dev/sdk';
 import {
   Page,
   PageHeader,
-  // IconButton,
-  Card,
-  CardTitle,
-  CardText,
-  Thumb,
-  Pills,
-  Pill,
-  MetaLine,
   Button,
-  CardActions,
-  Divider,
   Field,
   FieldRow,
   Input,
@@ -25,13 +20,9 @@ import {
   Select,
   Fab,
   Modal,
-  Icon,
   EmptyState,
-  ErrorBanner,
   SkeletonList,
-  sportIconName,
 } from '../ui';
-import { pluralRu } from '../utils/plural.js';
 
 const EMPTY_FORM = {
   title: '',
@@ -45,86 +36,59 @@ const EMPTY_FORM = {
   phoneNumber: '',
 };
 
-const getSportLabel = (sportType) => {
-  const sport = SPORT_TYPES.find(s => s.value === sportType);
-  return sport ? sport.label : sportType;
-};
-
-// The list API returns translated labels, including an emoji after the district.
 const optionValue = (options, raw) => {
   const label = raw?.replace(/[^а-яёa-z0-9]+$/iu, '').toLowerCase();
-  return options.find(option => option.value === raw || option.label.toLowerCase() === label)?.value || '';
-};
-
-const formatDateTime = (date, time) => {
-  try {
-    const d = new Date((date || '').split(' ')[0].replace(/-/g, '/'));
-    const datePart = d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    return time ? `${datePart}, ${time}` : datePart;
-  } catch {
-    return `${date} ${time}`;
-  }
+  return options.find((option) => option.value === raw || option.label.toLowerCase() === label)?.value || '';
 };
 
 const JointTrainings = () => {
-  const [trainings, setTrainings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [sent, setSent] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [filter, setFilter] = useState({ date: null, sportType: [], district: null });
   const [formData, setFormData] = useState(EMPTY_FORM);
   const [searchText, setSearchText] = useState('');
 
-  const latestRequest = useRef(0);
+  const openFilters = useRef(null);
 
-  const loadTrainings = useCallback(async () => {
-    const requestId = ++latestRequest.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const filterParams = {};
-      if (searchText) filterParams.search = searchText;
-      if (filter.date) filterParams.date = filter.date;
-      if (filter.sportType && filter.sportType.length > 0) filterParams.sportType = filter.sportType;
-      if (filter.district) filterParams.district = filter.district;
+  const filterParams = {};
+  if (searchText) filterParams.search = searchText;
+  if (filter.date) filterParams.date = filter.date;
+  if (filter.sportType && filter.sportType.length > 0) filterParams.sportType = filter.sportType;
+  if (filter.district) filterParams.district = filter.district;
 
-      const response = await apiService.getJointTrainings(filterParams);
-      if (requestId !== latestRequest.current) return;
-      setTrainings(response?.list || []);
-    } catch (error) {
-      if (requestId !== latestRequest.current) return;
-      console.error('Failed to load joint trainings:', error);
-      setError(error.message || 'Не удалось загрузить тренировки');
-    } finally {
-      if (requestId === latestRequest.current) setLoading(false);
-    }
-  }, [filter, searchText]);
-
-  useEffect(() => {
-    loadTrainings();
-  }, [loadTrainings]);
+  const feed = useCatalog('getJointTrainings', filterParams);
+  const { list: trainings, initial: loading, error, reload: loadTrainings } = feed;
+  useFocusItem('training', trainings);
 
   const handleFilterChange = (key, value) => {
     setFilter((prev) => ({ ...prev, [key]: value }));
   };
 
   const handleResetFilters = () => {
+    setSearchText('');
     setFilter({ date: null, sportType: [], district: null });
   };
 
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const filterConfig = [
-    { type: 'chip', key: 'date', title: 'Дата', value: filter.date, options: [
-      { value: toLocalISODate(new Date()), label: 'Сегодня' },
-      { value: toLocalISODate(tomorrow), label: 'Завтра' },
-    ] },
+    {
+      type: 'chip',
+      key: 'date',
+      title: 'Дата',
+      value: filter.date,
+      options: [
+        { value: toLocalISODate(new Date()), label: 'Сегодня' },
+        { value: toLocalISODate(tomorrow), label: 'Завтра' },
+      ],
+    },
     { type: 'multiselect', key: 'sportType', title: 'Вид спорта', options: SPORT_TYPES, value: filter.sportType },
     { type: 'chip', key: 'district', title: 'Район', options: DISTRICTS, value: filter.district },
   ];
 
   const openCreate = () => {
+    setSent(false);
     setFormData(EMPTY_FORM);
     setEditingId(null);
     setShowForm(true);
@@ -143,13 +107,10 @@ const JointTrainings = () => {
       payload.phoneNumber = '+7' + payload.phoneNumber.replace(/\D/g, '');
     }
     try {
-      if (editingId) {
-        await apiService.updateJointTraining(editingId, payload);
-        WebApp.showAlert('Тренировка обновлена');
-      } else {
-        await apiService.createJointTraining(payload);
-        WebApp.showAlert('Тренировка создана');
-      }
+      const result = editingId
+        ? await apiService.updateJointTraining(editingId, payload)
+        : await apiService.createJointTraining(payload);
+      setSent(result?.pending === true);
       closeForm();
       loadTrainings();
     } catch (error) {
@@ -189,22 +150,12 @@ const JointTrainings = () => {
 
   const setField = (key) => (e) => setFormData((prev) => ({ ...prev, [key]: e.target.value }));
 
-  const eyebrow =
-    !loading && trainings.length > 0
-      ? `${trainings.length} ${pluralRu(trainings.length, ['тренировка', 'тренировки', 'тренировок'])} ${
-          pluralRu(trainings.length, ['ищет', 'ищут', 'ищут'])
-        } участников`
-      : undefined;
-
   return (
     <>
-      <PageHeader
-        eyebrow={eyebrow}
-        title="Тренировки"
-        // action={<IconButton icon="arrow-up-down" label="Сортировка" />}
-      />
+      <PageHeader title="Тренировки" action={<SettingsButton />} />
       <Page>
         <FilterPanel
+          openRef={openFilters}
           filters={filterConfig}
           onFilterChange={handleFilterChange}
           onReset={handleResetFilters}
@@ -213,71 +164,45 @@ const JointTrainings = () => {
           onSearch={(e) => setSearchText(e.target.value)}
         />
 
-        {error && <ErrorBanner>{error}</ErrorBanner>}
+        {!loading &&
+          !error &&
+          !showForm &&
+          (sent ? (
+            <Advice
+              ids="sent"
+              repeat
+              actions={{ sent: () => setSent(false) }}
+              onClose={() => setSent(false)}
+              fallback={<p role="status">Заявка отправлена</p>}
+            />
+          ) : (
+            trainings.length > 0 && <Advice ids="createtraining" actions={{ createtraining: openCreate }} />
+          ))}
 
         {loading ? (
           <SkeletonList />
         ) : !error && trainings.length === 0 ? (
-          <EmptyState
-            icon="users"
-            title="Пока нет тренировок"
-            message="Создайте первую совместную тренировку или измените фильтры."
-            data-tour="trainings-empty"
-            action={<Button onClick={openCreate} data-tour="create-training-btn">Создать тренировку</Button>}
+          <Advice
+            ids={!sent && !showForm ? 'team' : null}
+            repeat
+            actions={{ team: openCreate }}
+            fallback={
+              <EmptyState
+                icon="users"
+                title="Пока нет тренировок"
+                message="Создайте первую совместную тренировку или измените фильтры."
+                action={<Button onClick={openCreate}>Создать тренировку</Button>}
+              />
+            }
           />
         ) : (
-          <div className="catalog-grid" data-tour="trainings-list">
-            {trainings.map((training, index) => (
-              <Card key={training.id || index} first={index === 0} data-tour="training-card">
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-                  <Thumb icon={sportIconName(getSportLabel(training.sportType))} size={22} />
-                  <div style={{ flex: 1 }}>
-                    <CardTitle>{training.title}</CardTitle>
-                    {training.description && <CardText>{training.description}</CardText>}
-                  </div>
-                </div>
-
-                <Pills>
-                  {training.sportType && <Pill tone="brand">{getSportLabel(training.sportType)}</Pill>}
-                  <Pill tone="brand" icon="calendar">
-                    {formatDateTime(training.date, training.time)}
-                  </Pill>
-                  {training.placeName && <Pill icon="map-pin">{training.placeName}</Pill>}
-                  {training.district && <Pill>{training.district}</Pill>}
-                </Pills>
-
-                {training.address && <MetaLine>{training.address}</MetaLine>}
-
-                <Divider />
-                <CardActions>
-                  {training.linkToChatWithCreator && (
-                    <Button
-                      href={training.linkToChatWithCreator}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      size="sm"
-                      style={{ flex: 1 }}
-                      data-tour="training-write"
-                    >
-                      <Icon name="message-circle" size={15} />
-                      Написать
-                    </Button>
-                  )}
-                  {training.id && (
-                    <>
-                      <Button variant="tint" size="sm" aria-label="Редактировать" onClick={() => handleEdit(training)} data-tour="training-edit">
-                        <Icon name="pencil" size={15} />
-                      </Button>
-                      <Button variant="danger" size="sm" aria-label="Удалить" onClick={() => handleDelete(training.id)} data-tour="training-delete">
-                        <Icon name="trash-2" size={15} />
-                      </Button>
-                    </>
-                  )}
-                </CardActions>
-              </Card>
+          <div className="catalog-grid">
+            {trainings.map((training) => (
+              <TrainingCard key={training.id} training={training} onEdit={handleEdit} onDelete={handleDelete} />
             ))}
           </div>
         )}
+        <CatalogMore feed={feed} />
       </Page>
 
       {!showForm && <Fab label="Создать тренировку" onClick={openCreate} />}
@@ -288,7 +213,13 @@ const JointTrainings = () => {
         title={editingId ? 'Редактировать' : undefined}
         bodyClassName={editingId ? '' : 'training-create'}
         onCancel={closeForm}
-        footer={editingId && <Button type="submit" form="jt-form" fullWidth>Сохранить</Button>}
+        footer={
+          editingId && (
+            <Button type="submit" form="jt-form" fullWidth>
+              Сохранить
+            </Button>
+          )
+        }
       >
         {!editingId && <PageHeader className="form-header" title="Совместная тренировка" />}
         <form id="jt-form" className={editingId ? '' : 'form-fields'} onSubmit={handleSubmit}>
@@ -303,7 +234,13 @@ const JointTrainings = () => {
               <Input type="date" value={formData.date} onChange={setField('date')} required />
             </Field>
             <Field label="Время">
-              <Input type="time" step={formData.time.length > 5 ? 1 : 60} value={formData.time} onChange={setField('time')} required />
+              <Input
+                type="time"
+                step={formData.time.length > 5 ? 1 : 60}
+                value={formData.time}
+                onChange={setField('time')}
+                required
+              />
             </Field>
           </FieldRow>
           <Field label="Вид спорта">
@@ -334,7 +271,22 @@ const JointTrainings = () => {
           </Field>
           <Field label="Телефон">
             <div style={{ display: 'flex', alignItems: 'center', width: '100%' }}>
-              <span style={{ fontSize: 'var(--text-md)', color: 'var(--label-3)', padding: '0 10px 0 14px', border: '1px solid var(--fill-2)', borderRight: 'none', borderRadius: 'var(--radius-input) 0 0 var(--radius-input)', height: '48px', lineHeight: '48px', userSelect: 'none', background: 'var(--fill-2)', display: 'flex', alignItems: 'center' }}>
+              <span
+                style={{
+                  fontSize: 'var(--text-md)',
+                  color: 'var(--label-3)',
+                  padding: '0 10px 0 14px',
+                  border: '1px solid var(--fill-2)',
+                  borderRight: 'none',
+                  borderRadius: 'var(--radius-input) 0 0 var(--radius-input)',
+                  height: '48px',
+                  lineHeight: '48px',
+                  userSelect: 'none',
+                  background: 'var(--fill-2)',
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
                 +7
               </span>
               <Input
@@ -344,7 +296,7 @@ const JointTrainings = () => {
                 onChange={(e) => {
                   const digits = e.target.value.replace(/\D/g, '');
                   if (digits.length <= 10) {
-                    setFormData(prev => ({ ...prev, phoneNumber: digits }));
+                    setFormData((prev) => ({ ...prev, phoneNumber: digits }));
                   }
                 }}
                 style={{ borderLeft: 'none', borderRadius: '0 var(--radius-input) var(--radius-input) 0' }}
@@ -352,10 +304,16 @@ const JointTrainings = () => {
               />
             </div>
           </Field>
-          {!editingId && <>
-            <Button type="submit" fullWidth>Отправить</Button>
-            <Button type="button" variant="ghost" fullWidth onClick={closeForm}>Отмена</Button>
-          </>}
+          {!editingId && (
+            <>
+              <Button type="submit" fullWidth>
+                Отправить
+              </Button>
+              <Button type="button" variant="ghost" fullWidth onClick={closeForm}>
+                Отмена
+              </Button>
+            </>
+          )}
         </form>
       </Modal>
     </>

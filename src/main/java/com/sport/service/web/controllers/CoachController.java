@@ -5,6 +5,7 @@ import com.sport.service.web.models.coach.CoachRequest;
 import com.sport.service.web.models.coach.CoachResponse;
 import com.sport.service.web.models.coach.ListCoachResponse;
 
+import com.sport.service.web.models.CatalogPagination;
 import jakarta.validation.Valid;
 
 import lombok.RequiredArgsConstructor;
@@ -71,15 +72,21 @@ public class CoachController {
             @RequestParam(required = false) Integer ageTo,
             @RequestParam(required = false) Integer experienceFrom,
             @RequestParam(required = false) Integer experienceTo,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(defaultValue = "20") int size,
             Authentication authentication) {
+        boolean admin = authentication.getAuthorities().stream().anyMatch(role -> role.getAuthority().equals("ROLE_ADMIN"));
+        if (page != null) {
+            return coachService.findAllCoaches(sportTypes, age, sex, yearsOfExperience, search,
+                    admin, ageFrom, ageTo, experienceFrom, experienceTo, CatalogPagination.request(page, size));
+        }
         return coachService.findAllCoaches(
                 sportTypes,
                 age,
                 sex,
                 yearsOfExperience,
                 search,
-                authentication.getAuthorities().stream()
-                        .anyMatch(role -> role.getAuthority().equals("ROLE_ADMIN")),
+                admin,
                 ageFrom,
                 ageTo,
                 experienceFrom,
@@ -105,7 +112,7 @@ public class CoachController {
         if (photo == null || photo.length == 0) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).body(photo);
+        return ResponseEntity.ok().contentType(SubmissionPhoto.type(photo)).body(photo);
     }
 
     @PreAuthorize("hasRole('ADMIN')")

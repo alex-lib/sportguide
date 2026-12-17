@@ -27,7 +27,7 @@ try {
       const url = new URL(r.request().url());
       assert.ok(!url.href.includes('51.666') && !url.href.includes('39.202'));
       if (url.pathname === '/api/auth/telegram') return r.fulfill({ json: { token: 'test-token' } });
-      if (url.pathname.endsWith('/shown')) return r.fulfill({ json: true });
+      if (url.pathname.endsWith('/api/assistant')) return r.fulfill({ json: ['disabled'] });
       return r.fulfill({ json: { list: [{ id: 1, name: 'Зал', coordinates: 'https://maps.google.com/?q=51.667,39.202' }], totalPages: 1 } });
     });
     await page.goto('https://web.telegram.org/demo');
@@ -38,7 +38,7 @@ try {
     if (allow) await app.getByText('110 м по прямой').waitFor();
     else await app.getByText(/Геопозиция недоступна/).waitFor();
     assert.equal(await near.getAttribute('aria-pressed'), String(allow));
-    assert.equal(await app.locator('[data-tour="place-card"]').count(), 1);
+    assert.equal(await app.locator('[data-testid="place-card"]').count(), 1);
     assert.deepEqual(errors, []);
     await ctx.close();
   }

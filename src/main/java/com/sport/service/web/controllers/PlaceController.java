@@ -95,7 +95,7 @@ public class PlaceController {
         if (photo == null || photo.length == 0) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG).body(photo);
+        return ResponseEntity.ok().contentType(SubmissionPhoto.type(photo)).body(photo);
     }
 
     @PreAuthorize("hasRole('ADMIN')")

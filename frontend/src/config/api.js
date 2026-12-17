@@ -13,5 +13,5 @@ export const API_ENDPOINTS = {
   JOINT_TRAININGS: `${API_BASE_URL}/api/joint-trainings`,
   COACHES: `${API_BASE_URL}/api/coaches`,
   NOTIFICATION_SETTINGS: `${API_BASE_URL}/api/settings/notifications`,
-  TOURS: `${API_BASE_URL}/api/tours`,
+  ASSISTANT: `${API_BASE_URL}/api/assistant`,
 };

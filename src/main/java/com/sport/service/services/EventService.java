@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -91,6 +92,11 @@ public class EventService {
 
     public ListEventResponse findAllEventsWithFilter(
             String districtStr, String dateStr, String search) {
+        return findAllEventsWithFilter(districtStr, dateStr, search, Pageable.unpaged());
+    }
+
+    @Transactional(readOnly = true)
+    public ListEventResponse findAllEventsWithFilter(String districtStr, String dateStr, String search, Pageable pageable) {
         LocalDate date = null;
 
         District district;
@@ -104,8 +110,12 @@ public class EventService {
             date = LocalDate.parse(dateStr);
         }
 
-        var result = eventRepository.findWithFilters(district, date, search);
-        return eventMapper.listEventToListEventResponse(result);
+        var now = ZonedDateTime.now(clock.withZone(ZoneId.of(locationProperties.timeZone())));
+        var result = eventRepository.findWithFilters(district, date, search, pageable.isPaged() ? now.toLocalDate() : null,
+                now.toLocalTime(), pageable);
+        var response = eventMapper.listEventToListEventResponse(result.getContent());
+        if (pageable.isPaged()) response.setPagination(result);
+        return response;
     }
 
     @Transactional
@@ -128,7 +138,17 @@ public class EventService {
         return created;
     }
 
-    void publishSubmission(EventSubmission request) {
+    @Transactional
+    public void deleteEvent(Long id) {
+        eventRepository.delete(requiredEvent(id));
+    }
+
+    @Transactional
+    public Long publishSubmission(EventSubmission request) {
+        var now = ZonedDateTime.now(clock.withZone(ZoneId.of(locationProperties.timeZone())));
+        if (request.date().atTime(request.time()).isBefore(now.toLocalDateTime())) {
+            throw new IllegalArgumentException("Дата или время события уже прошли.");
+        }
         Event event = Event.builder()
                 .name(request.name().strip())
                 .description(request.description().strip())
@@ -144,6 +164,7 @@ public class EventService {
             throw new IllegalArgumentException("Это событие уже есть в афише.");
         }
         saveAndAnnounce(event);
+        return event.getId();
     }
 
     private void saveAndAnnounce(Event event) {

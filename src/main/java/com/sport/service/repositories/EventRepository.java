@@ -3,6 +3,7 @@ package com.sport.service.repositories;
 import com.sport.service.entities.Event;
 import com.sport.service.entities.enums.common.District;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -37,23 +38,19 @@ public interface EventRepository extends JpaRepository<Event, Long> {
     @Modifying
     void deleteByDateAndTimeBefore(LocalDate date, LocalTime time);
 
-    @Query(
-            nativeQuery = true,
-            value =
-                    """
-                    SELECT e.*
-                    FROM events e
-                    WHERE (CAST(:district AS varchar) IS NULL OR e.district = :district)
-                      AND (CAST(:date AS date) IS NULL OR e.date = :date)
-                      AND (CAST(:search AS varchar) IS NULL
-                           OR LOWER(e.name) LIKE LOWER(CONCAT('%', :search, '%'))
-                            OR LOWER(e.description) LIKE LOWER(CONCAT('%', :search, '%'))
-                            OR LOWER(e.place_name) LIKE LOWER(CONCAT('%', :search, '%'))
-                            OR LOWER(e.address) LIKE LOWER(CONCAT('%', :search, '%')))
-                    ORDER BY e.date, e.time
-                    """)
-    List<Event> findWithFilters(
-            @Param("district") District district,
-            @Param("date") LocalDate date,
-            @Param("search") String search);
+    @Query("""
+            SELECT e FROM Event e
+            WHERE (cast(:district as string) IS NULL OR e.district = :district)
+              AND (cast(:date as date) IS NULL OR e.date = :date)
+              AND (cast(:today as date) IS NULL OR e.date > :today OR (e.date = :today AND (e.time IS NULL OR e.time >= :now)))
+              AND (cast(:search as string) IS NULL
+                   OR lower(e.name) LIKE lower(concat('%', cast(:search as string), '%'))
+                   OR lower(e.description) LIKE lower(concat('%', cast(:search as string), '%'))
+                   OR lower(e.placeName) LIKE lower(concat('%', cast(:search as string), '%'))
+                   OR lower(e.address) LIKE lower(concat('%', cast(:search as string), '%')))
+            ORDER BY e.date, e.time nulls last, e.id
+            """)
+    Page<Event> findWithFilters(@Param("district") District district, @Param("date") LocalDate date,
+                                @Param("search") String search, @Param("today") LocalDate today,
+                                @Param("now") LocalTime now, Pageable pageable);
 }

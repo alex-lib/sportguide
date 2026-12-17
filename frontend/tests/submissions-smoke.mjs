@@ -29,12 +29,6 @@ try {
   const sent = [];
   const trainings = [];
   const completed = [];
-  const tips = {
-    'joint-trainings': 'Ищешь компанию для тренировки? Нажми «+», укажи место и время. После проверки другие участники смогут тебе написать.',
-    coaches: 'Проводишь тренировки? Нажми «+», заполни анкету тренера и добавь фото. После проверки её увидят в приложении.',
-    places: 'Нашёл зал или площадку? Нажми «+», укажи адрес и добавь фото. После проверки место появится в каталоге.',
-    events: 'Знаешь о спортивном событии? Нажми «+» и отправь его на проверку. Фото не нужно.',
-  };
   page.on('pageerror', error => console.error(error));
   await page.route('**/*', route => {
     const req = route.request();
@@ -44,23 +38,16 @@ try {
         trainings.push(req.postDataJSON());
         return route.fulfill({ status: 200, json: {} });
       }
-      if (url.pathname === '/api/tours/record') {
-        completed.push(url.searchParams.get('route'));
-        return route.fulfill({ status: 200, body: '' });
+      if (url.pathname === '/api/assistant') {
+        if (req.method() === 'POST') completed.push(url.searchParams.get('action'));
+        return route.fulfill({ json: completed });
       }
-      const section = url.pathname.split('/')[3];
-      if (url.pathname.startsWith('/api/tours/') && tips[section]) {
-        if (url.pathname.endsWith('/shown')) return route.fulfill({ json: completed.includes(section) });
-        const steps = [{ target: '[data-tour="fab-create"]', content: tips[section], placement: 'top', isPrimary: true }];
-        if (section === 'events') steps.push({ target: '.filter-toolbar', content: 'Фильтры', placement: 'bottom' });
-        return route.fulfill({ json: steps });
-      }
+      if (url.pathname.endsWith('/mine')) return route.fulfill({ json: {pending:false} });
       if (url.pathname.startsWith('/api/submissions/')) {
         sent.push(req);
         return route.fulfill({ status: 202, json: {} });
       }
       const result = url.pathname.endsWith('/telegram') ? { token: 'test-token' }
-        : url.pathname.endsWith('/shown') ? true
         : url.searchParams.has('search') ? { list: [{ id: 17, name: 'Зал', address: 'ул. Мира, 1' }] }
         : { list: [], canManage: false, canEdit: false };
       return route.fulfill({ json: result });
@@ -69,23 +56,13 @@ try {
   });
   const openForm = async section => {
     await page.evaluate(path => { location.hash = '/' + path; }, section);
-    const button = page.locator('button.fab[data-tour="fab-create"]');
-    const tip = page.locator('.tour-tooltip');
-    await tip.getByText(tips[section]).waitFor();
-    await tip.evaluate(el => Promise.all(el.getAnimations().map(anim => anim.finished)));
-    const bounds = await tip.boundingBox();
-    const fab = await button.boundingBox();
-    assert(bounds.x >= 0 && bounds.x + bounds.width <= page.viewportSize().width, 'Tooltip overflows viewport');
-    assert(bounds.y >= 0 && bounds.y + bounds.height <= fab.y, 'Tooltip obscures create button');
-    if (process.env.TOUR_CAPTURE) await page.screenshot({path: process.env.TOUR_CAPTURE + '/' + section + '.png'});
-    if (section === 'events') {
-      await tip.getByText('Далее').click();
-      await tip.getByText('Фильтры').waitFor();
+    const button = page.locator('button.fab[data-testid="fab-create"]');
+    const emptyTips = { 'joint-trainings': 'team', coaches: 'createcoaches', places: 'createplaces' };
+    if (emptyTips[section]) {
+      const tip = page.locator('.sg-help[data-id="' + emptyTips[section] + '"]');
+      await tip.locator('img').waitFor();
+      await tip.locator('.sg-hide').click();
     }
-    const recorded = page.waitForRequest(req => req.method() === 'POST' && req.url().includes('/api/tours/record?route=' + section));
-    await tip.locator(section === 'places' ? '.tour-tooltip-close' : '.tour-btn-next').click();
-    await recorded;
-    await tip.waitFor({state: 'detached'});
     await button.click();
   };
   const control = key => page.locator('[name="' + key + '"]');
@@ -150,7 +127,7 @@ try {
     await page.getByRole('button', { name: 'Отмена', exact: true }).click();
     await trainingBackground.waitFor({ state: 'detached' });
     assert.equal(trainings.length, 0);
-    await page.locator('button.fab[data-tour="fab-create"]').click();
+    await page.locator('button.fab[data-testid="fab-create"]').click();
     const training = page.locator('#jt-form');
     await training.locator('input[type=text]').first().fill('Утренняя пробежка');
     await training.locator('textarea').fill('Лёгкий темп');
@@ -178,7 +155,7 @@ try {
       if (catalog !== 'events') {
         assert(await submit.isDisabled());
         await page.locator('input[type=file]').setInputFiles(fileURLToPath(new URL('../../landing/assets/images/logo.webp', import.meta.url)));
-        await page.waitForSelector('.catalog-photo-preview');
+        await page.waitForSelector('.picked img');
       }
       if (catalog === 'coaches') {
         assert.equal(await control('username').inputValue(), '@test_coach');
@@ -220,7 +197,7 @@ try {
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       await submit.click();
-      await page.getByText('Заявка отправлена').waitFor();
+      await page.getByRole('heading', { name:'Заявка отправлена' }).waitFor();
       assert.equal(sent.length, i + 1);
       assert(sent[i].url().endsWith('/api/submissions/' + catalog));
       assert.equal(sent[i].headers().authorization, 'Bearer test-token');
@@ -242,12 +219,8 @@ try {
       }
       console.log('PASS', catalog);
     }
-    assert.deepEqual(completed, Object.keys(tips));
-    const shown = page.waitForResponse(r => r.url().endsWith('/api/tours/events/shown'));
-    await page.evaluate(() => { location.hash = '/events'; });
-    await shown;
-    assert.equal(await page.locator('.tour-tooltip').count(), 0);
-    console.log('PASS creation tours');
+  assert.ok(completed.includes('createcoaches'));
+  assert.ok(!completed.includes('team') && !completed.includes('createplaces'), 'empty results must not permanently dismiss a tip');
   } catch (error) {
     console.error(await page.locator('body').innerText());
     throw error;

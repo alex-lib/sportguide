@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import Icon from './Icon.jsx';
 
 /** Page - scrolling screen body, padded to clear the floating tab bar. */
@@ -39,3 +40,8 @@ export const IconButton = ({ icon, label, className = '', ...rest }) => (
 );
 
 export default Page;
+
+export function SettingsButton() {
+  const navigate = useNavigate();
+  return <IconButton className="glass-icon" icon="settings" label="Настройки" onClick={() => navigate('/settings')} />;
+}

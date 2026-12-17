@@ -1,5 +1,6 @@
 package com.sport.service.web.models.coach;
 
+import com.sport.service.web.models.CatalogPagination;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -11,6 +12,6 @@ import java.util.List;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-public class ListCoachResponse {
+public class ListCoachResponse extends CatalogPagination {
     private List<CoachResponse> list;
 }

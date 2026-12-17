@@ -13,7 +13,7 @@ try {
   await context.route('https://api.sportguide.online/**', r => {
     const path = new URL(r.request().url()).pathname;
     if (path === '/api/auth/telegram') return r.fulfill({ json: { token: 'synthetic-test-token' } });
-    if (path.endsWith('/shown')) return r.fulfill({ json: true });
+    if (path.endsWith('/api/assistant')) return r.fulfill({ json: ['disabled'] });
     return r.fulfill({ json: { list: [], totalPages: 0, canManage: false, canEdit: false } });
   });
   const page = await context.newPage(); page.on('pageerror', error => errors.push(error.message));

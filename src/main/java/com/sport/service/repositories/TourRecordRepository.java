@@ -8,11 +8,19 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
+import java.util.List;
 
 @Repository
 public interface TourRecordRepository extends JpaRepository<TourRecord, Long> {
 
     Optional<TourRecord> findBySubscriberIdAndRoute(Long subscriberId, String route);
+
+    @Query("select t.route from TourRecord t where t.subscriberId = :subscriberId and t.route like '/assistant/%'")
+    List<String> assistantRoutes(@Param("subscriberId") Long subscriberId);
+
+    void deleteBySubscriberIdAndRoute(Long subscriberId, String route);
+
+    void deleteBySubscriberIdAndRouteStartingWith(Long subscriberId, String prefix);
 
     @Modifying
     @Query(nativeQuery = true, value = """

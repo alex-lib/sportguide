@@ -33,6 +33,21 @@ public class CatalogSubmission {
     @Column(columnDefinition = "TEXT")
     private String payload;
 
+    @Column(name = "coach_id")
+    private Long coachId;
+
+    @Column(name = "coach_version")
+    private Long coachVersion;
+
+    @Column(name = "replace_photo", nullable = false)
+    private boolean replacePhoto;
+
+    public void editCoach(Coach coach, boolean replacePhoto) {
+        this.coachId = coach.getId();
+        this.coachVersion = coach.getVersion();
+        this.replacePhoto = replacePhoto;
+    }
+
     // Private until approval. No public object URL exists while moderation is pending.
     private byte[] photo;
 

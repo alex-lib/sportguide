@@ -28,6 +28,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.UUID;
+import org.springframework.data.domain.Pageable;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -86,6 +88,14 @@ public class CoachService {
             Integer ageTo,
             Integer experienceFrom,
             Integer experienceTo) {
+        return findAllCoaches(sportTypesRequest, age, sex, yearsOfExperience, search, includeHidden, ageFrom, ageTo,
+                experienceFrom, experienceTo, null);
+    }
+
+    @Transactional(readOnly = true)
+    public ListCoachResponse findAllCoaches(List<String> sportTypesRequest, Integer age, String sex,
+            Integer yearsOfExperience, String search, boolean includeHidden, Integer ageFrom, Integer ageTo,
+            Integer experienceFrom, Integer experienceTo, Pageable pageable) {
         validateRange(ageFrom, ageTo, 18, 100, "Возраст");
         validateRange(experienceFrom, experienceTo, 0, 80, "Опыт работы");
         List<SportType> sportTypes = null;
@@ -94,6 +104,14 @@ public class CoachService {
                     sportTypesRequest.stream().map(SportType::valueOf).collect(Collectors.toList());
         }
         Sex sexEnum = sex != null ? Sex.valueOf(sex) : null;
+        if (pageable != null) {
+            var page = coachRepository.findPage(sportTypes == null ? null : sportTypes.stream().map(Enum::name).toArray(String[]::new),
+                    sexEnum == null ? null : sexEnum.name(), age, yearsOfExperience, search, ageFrom, ageTo, experienceFrom,
+                    experienceTo, includeHidden, LocalDate.now(), pageable);
+            var response = coachMapper.listCoachToListCoachResponse(page.getContent());
+            response.setPagination(page);
+            return response;
+        }
         var result =
                 coachRepository.findWithFilters(
                         sportTypes,
@@ -131,7 +149,9 @@ public class CoachService {
         Coach coach = saveNewCoach(request);
 
         if (photo != null && !photo.isEmpty()) {
-            String objectName = "coaches/" + coach.getId() + "/" + photo.getOriginalFilename();
+            String filename = photo.getOriginalFilename();
+            if (filename == null || !filename.matches("[a-zA-Z0-9_-]+[.][a-zA-Z0-9]+")) filename = "photo.jpg";
+            String objectName = "coaches/" + coach.getId() + "/" + filename;
             minioService.uploadFile(objectName, photo);
             coach.setPhotoUrl(minioService.getFileUrl(objectName));
             coachRepository.save(coach);
@@ -207,7 +227,7 @@ public class CoachService {
         return workPlaces;
     }
 
-    void publishApplication(Subscriber subscriber, CoachApplication form, List<Place> places, byte[] photo, short months) {
+    Long publishApplication(Subscriber subscriber, CoachApplication form, List<Place> places, byte[] photo, short months) {
         LocalDate today = LocalDate.now();
         Coach coach = Coach.builder()
                 .subscriber(subscriber)
@@ -230,6 +250,27 @@ public class CoachService {
         String key = "coaches/" + coach.getId() + "/photo.jpg";
         minioService.uploadFileBytes(key, photo, "image/jpeg");
         coach.setPhotoUrl(minioService.getFileUrl(key));
+        return coach.getId();
+    }
+
+    void applyChanges(Coach coach, CoachApplication form, List<Place> places, byte[] replacement) {
+        coach.setName(form.name().strip());
+        coach.setSportTypes(new ArrayList<>(form.sportTypes()));
+        coach.setDescription(form.description().strip());
+        coach.setAge(form.age());
+        coach.setSex(form.sex());
+        coach.setYearsOfExperience(form.yearsOfExperience());
+        coach.setEducation(form.education().strip());
+        coach.setPhoneNumber(form.phoneNumber());
+        coach.setWorkPlaces(new ArrayList<>(places));
+        coach.setOtherWorkPlaces(form.otherWorkPlaces());
+        if (replacement != null) {
+            String key = "coaches/" + coach.getId() + "/" + UUID.randomUUID() + ".jpg";
+            minioService.uploadFileBytes(key, replacement, "image/jpeg");
+            minioService.deleteFile(coach.getPhotoUrl());
+            coach.setPhotoUrl(minioService.getFileUrl(key));
+        }
+        coachRepository.saveAndFlush(coach);
     }
 
     private Coach saveAndAnnounce(Coach coach) {
@@ -309,8 +350,9 @@ public class CoachService {
 
         String photoUrl = coach.getPhotoUrl();
         if (photo != null && !photo.isEmpty()) {
-            String objectName = "coaches/" + id + "/" + java.util.UUID.randomUUID();
+            String objectName = "coaches/" + id + "/" + UUID.randomUUID();
             minioService.uploadFile(objectName, photo);
+            minioService.deleteFile(photoUrl);
             photoUrl = minioService.getFileUrl(objectName);
             log.info(
                     "Photo updated in MinIO for coach '{}' (id={}): {}",
@@ -335,9 +377,10 @@ public class CoachService {
     @Transactional
     public String uploadPhoto(Long id, MultipartFile file) {
         Coach coach = findCoachById(id);
-        String objectName = "coaches/" + id + "/" + file.getOriginalFilename();
+        String objectName = "coaches/" + id + "/" + UUID.randomUUID();
         minioService.uploadFile(objectName, file);
         String url = minioService.getFileUrl(objectName);
+        minioService.deleteFile(coach.getPhotoUrl());
         coach.setPhotoUrl(url);
         coachRepository.save(coach);
         log.info("Photo uploaded for coach '{}' (id={}): {}", coach.getName(), id, objectName);

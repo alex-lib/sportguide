@@ -14,10 +14,10 @@ try {
   await context.route('https://api.sportguide.online/**', r => {
     const u = new URL(r.request().url());
     if (u.pathname === '/api/auth/telegram') return r.fulfill({ json: { token: 'synthetic-test-token' } });
-    if (u.pathname.endsWith('/shown')) return r.fulfill({ json: true });
+    if (u.pathname.endsWith('/api/assistant')) return r.fulfill({ json: ['disabled'] });
     if (u.pathname.endsWith('/permissions')) return r.fulfill({ json: { canManage: true, canEdit: true } });
     requests.push({ path: u.pathname, params: Object.fromEntries(u.searchParams) });
-    if (u.pathname === '/api/places') return r.fulfill({ json: { list: [{ id: 1, name: 'Зал', placeType: 'Тренажерный зал', address: 'ул. Спортивная, 1', district: 'Ленинский', webSite: 'https://example.com', coordinates: 'https://maps.google.com/?q=51.65,39.2' }], totalPages: 3 } });
+    if (u.pathname === '/api/places') return r.fulfill({ json: { list: [{ id: 1, name: 'Зал', placeType: 'Тренажерный зал', address: 'ул. Спортивная, 1', district: 'Ленинский', webSite: 'https://example.com', coordinates: 'https://maps.google.com/?q=51.65,39.2' }], totalPages: 1 } });
     return r.fulfill({ json: { list: [] } });
   });
   const page = await context.newPage(); page.on('pageerror', e => errors.push(e.message));
@@ -54,7 +54,7 @@ try {
   await sheet.getByLabel('Опыт работы: от', { exact: true }).fill('0');
   const ranged = page.waitForResponse(r => new URL(r.url()).searchParams.get('experienceTo') === '10');
   await sheet.getByLabel('Опыт работы: до', { exact: true }).fill('10'); await ranged;
-  assert.deepEqual(requests.at(-1).params, { ageFrom: '25', ageTo: '40', sex: 'FEMALE', experienceFrom: '0', experienceTo: '10' });
+  assert.deepEqual(requests.at(-1).params, { page:'0', size:'20', ageFrom: '25', ageTo: '40', sex: 'FEMALE', experienceFrom: '0', experienceTo: '10' });
   await sheet.getByLabel('Возраст: от', { exact: true }).fill('50');
   await sheet.getByRole('alert').waitFor();
   assert.equal(await sheet.getByRole('button', { name: 'Применить', exact: true }).isDisabled(), true);
@@ -67,7 +67,7 @@ try {
   }
   await sheet.getByRole('button', { name: 'Применить', exact: true }).click();
   await clickRequest('Опыт от 5 лет', '/api/coaches', p => p.experienceFrom === '5');
-  assert.deepEqual(requests.at(-1).params, { ageFrom: '25', ageTo: '40', sex: 'FEMALE', experienceFrom: '5' });
+  assert.deepEqual(requests.at(-1).params, { page:'0', size:'20', ageFrom: '25', ageTo: '40', sex: 'FEMALE', experienceFrom: '5' });
   assert.equal(await page.locator('.filter-toolbar').getByRole('button', { name: 'Растяжка', exact: true }).count(), 0);
   await clickRequest('Фитнес', '/api/coaches', p => p.sportTypes === 'FITNESS');
   assert.equal(requests.at(-1).params.experienceFrom, undefined);
@@ -81,8 +81,7 @@ try {
   assert.equal(await address.innerText(), 'ул. Спортивная, 1\nЛенинский');
   const lines = await address.locator('span').evaluateAll(els => els.map(e => e.getBoundingClientRect().top));
   assert.ok(lines[1] > lines[0]);
-  await page.getByRole('button', { name: 'Далее', exact: true }).click();
-  await page.getByText('Страница 2 из 3', { exact: true }).waitFor();
+  assert.equal(await page.getByText('Далее', { exact:true }).count(),0);
   await clickRequest('Залы', '/api/places', p => p.placeType === 'GYM');
   assert.equal(requests.at(-1).params.page, '0');
   await clickRequest('На улице', '/api/places', p => p.outdoor === 'true');
@@ -93,8 +92,8 @@ try {
     await page.setViewportSize({ width, height: 900 });
     for (const theme of ['light', 'dark']) {
       await page.evaluate(t => { document.documentElement.dataset.theme = t; }, theme);
-      const sizes = await page.locator('[data-tour="place-card"] .btn').evaluateAll(buttons => buttons.map(b => { const r = b.getBoundingClientRect(); return [r.width, r.height]; }));
-      for (const size of sizes) { assert.ok(Math.abs(size[0] - sizes[0][0]) < 1); assert.equal(size[1], sizes[0][1]); }
+      const sizes = await page.locator('[data-testid="place-card"] .btn').evaluateAll(buttons => buttons.map(b => { const r = b.getBoundingClientRect(); return [r.width, r.height]; }));
+      assert.equal(sizes.length,4); assert.equal(sizes[0][0],sizes[1][0]); assert.equal(sizes[2][0],sizes[3][0]);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       await page.waitForTimeout(100);
       await page.screenshot({ path: `/tmp/sg59-places-${theme}-${width}.png`, fullPage: true });
